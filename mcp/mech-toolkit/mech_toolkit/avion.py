@@ -128,6 +128,7 @@ una rampa a 50° de la horizontal."""
 LARGO_PIE = 150.0
 """El de la deriva y el de la pata, a lo largo de la viga."""
 PATA_CUERDA = (100.0, 70.0)
+PERFIL_ALETA = "naca0008"
 """La cuerda de la pata, en su raíz y en su pie: más corta que la de la deriva."""
 
 _PERFILES: dict | None = None
@@ -1979,19 +1980,35 @@ def _sin_viga(kit, d, p, x0, x1):
                            x1 - x0 + 2, plano="yz", desde=x0 - 1)
 
 
-def _gondola_con_aleta(kit, d, x, cuerda, alto):
+def _perfil_pata(d):
+    """El de la pata delantera: el del diseño, o el de la deriva. Más grueso
+    que el de la deriva aguanta más con menos cuerda (F13.15 (patas))."""
+    return d.get("pata", {}).get("perfil", PERFIL_ALETA)
+
+
+def _gondola_con_aleta(kit, d, x, cuerda, alto, perfil=None):
     """La góndola de un motor con la pata o la deriva debajo, centrada en él:
     una pieza. Separadas, la deriva se montaba 30 mm sobre la góndola de atrás
     (11 383 mm³ comunes, medido el 2026-11-17). El pie de la aleta sube hasta
     la cara del motor, para que toda la pieza apoye en ella boca abajo."""
     zv, dv = _z_viga(d), d["rotores"]["viga"]
     x0 = x - cuerda[0] / 2
-    p = _gondola(kit, d, x) + _pie(kit, d, x0, cuerda, alto, techo=zv + dv / 2 + 12,
-                                   viga=False)
-    return _sin_viga(kit, d, p, x0, x0 + cuerda[0])
+    techo = zv + dv / 2 + 12
+    p = _gondola(kit, d, x) + _pie(kit, d, x0, cuerda, alto, techo=techo,
+                                   viga=False, perfil=perfil or PERFIL_ALETA)
+    # Una pata más corta que la góndola (70 de cuerda en 80, F13.15 (patas))
+    # dejaba en el aire sus puntas y el agujero de la viga sin tejado: pedía
+    # soportes (versión 12, 2026-12-01). El bloque del pie llega a toda ella.
+    largo = max(cuerda[0], 2 * MEDIO_LARGO_GONDOLA)
+    if largo > cuerda[0]:
+        y = d["rotores"]["y"]
+        p = p + kit.transicion([(kit.rectangulo(largo, dv + 8, 4), zv - dv / 2 - 4),
+                                (kit.rectangulo(largo, dv + 8, 4), techo)],
+                               eje="z", en=(x, y, 0))
+    return _sin_viga(kit, d, p, x - largo / 2, x + largo / 2)
 
 
-def _pie(kit, d, x0, cuerda, alto, techo=None, viga=True):
+def _pie(kit, d, x0, cuerda, alto, techo=None, viga=True, perfil=None):
     """Una aleta bajo la viga (la deriva o la pata) con su pie: el pie abraza la
     viga y tiene arriba una cara plana, sobre la que se imprime boca abajo
     (en `techo`; si no, 4 mm sobre la viga). El agujero de la viga lleva
@@ -2002,7 +2019,7 @@ def _pie(kit, d, x0, cuerda, alto, techo=None, viga=True):
     techo = zv + dv / 2 + 4 if techo is None else techo
 
     def sec(x, c):
-        return kit.seccion([(x + u * c, y + v * c) for u, v in _perfil("naca0008")])
+        return kit.seccion([(x + u * c, y + v * c) for u, v in _perfil(perfil or PERFIL_ALETA)])
     aleta = kit.transicion([(sec(x0, c0), -(zv - dv / 2)), (sec(x0 + (c0 - c1), c1),
                                                             -(zv - alto))], eje="-z")
     pie = kit.transicion([(kit.rectangulo(c0, dv + 8, 4), zv - dv / 2 - 4),
@@ -2160,7 +2177,9 @@ def _pieza_rotores(kit, d, partes, lado):
         if ro.get("aletas"):
             cuerda = (d.get("pata", {}).get("cuerda", PATA_CUERDA) if delante
                       else d["deriva"]["cuerda"])
-            return _lado(_gondola_con_aleta(kit, d, x, cuerda, d["deriva"]["alto"]), lado)
+            perfil = _perfil_pata(d) if delante else PERFIL_ALETA
+            return _lado(_gondola_con_aleta(kit, d, x, cuerda, d["deriva"]["alto"], perfil),
+                         lado)
         return _lado(_gondola(kit, d, x), lado)
     if partes[0] == "pilon":
         return _lado(_pilon(kit, d), lado)
@@ -2169,4 +2188,5 @@ def _pieza_rotores(kit, d, partes, lado):
         return _lado(_pie(kit, d, de["x"], de["cuerda"], de["alto"]), lado)
     # La pata va justo detrás de la góndola delantera, con la cuerda de la
     # deriva más corta: la hélice va arriba y la pata abajo.
-    return _lado(_pie(kit, d, ro["x"][0] + MEDIO_LARGO_GONDOLA + 3, PATA_CUERDA, de["alto"]), lado)
+    return _lado(_pie(kit, d, ro["x"][0] + MEDIO_LARGO_GONDOLA + 3, PATA_CUERDA, de["alto"],
+                      perfil=_perfil_pata(d)), lado)

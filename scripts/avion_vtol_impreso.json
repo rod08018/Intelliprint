@@ -1,21 +1,21 @@
 {
- "proyecto": "2026-11-19-ala-volante-desmontable-a-mano-sin-modelo",
+ "proyecto": "2026-12-01-ala-volante-patas-rigidas-a-mano-sin-modelo",
  "piezas_contadas": 29,
- "masa_kg": 2.131633,
+ "masa_kg": 2.099768,
  "centro_mm": [
-  323.5,
+  329.2,
   -0.1,
-  -27.1
+  -26.5
  ],
  "por_tipo_kg": {
-  "ala (LW-PLA)": 0.458943,
-  "centro (PETG)": 0.725147,
-  "elevon (LW-PLA)": 0.052442,
-  "gondola (PETG)": 0.516838,
-  "panza (PETG)": 0.116962,
-  "pilon (PETG)": 0.126352,
-  "raiz (LW-PLA)": 0.123569,
-  "tapa (PETG)": 0.01138
+  "ala (LW-PLA)": 0.459061,
+  "centro (PETG)": 0.718505,
+  "elevon (LW-PLA)": 0.05244,
+  "gondola (PETG)": 0.49059,
+  "panza (PETG)": 0.117076,
+  "pilon (PETG)": 0.127088,
+  "raiz (LW-PLA)": 0.123568,
+  "tapa (PETG)": 0.01144
  },
  "supuestos": {
   "lwpla_g_cm3": 0.6,
@@ -30,61 +30,61 @@
   "ala-d-1": {
    "material": "LW-PLA",
    "volumen_cm3": 165.3,
-   "masa_kg": 0.0992,
+   "masa_kg": 0.099199,
    "centro_mm": [
     352.1,
     341.4,
-    17.2
+    17.3
    ]
   },
   "ala-d-2": {
    "material": "LW-PLA",
-   "volumen_cm3": 117.2,
-   "masa_kg": 0.070328,
+   "volumen_cm3": 117.3,
+   "masa_kg": 0.070366,
    "centro_mm": [
     417.2,
     546.8,
-    30.9
+    31.0
    ]
   },
   "ala-d-3": {
    "material": "LW-PLA",
    "volumen_cm3": 99.9,
-   "masa_kg": 0.059932,
+   "masa_kg": 0.059955,
    "centro_mm": [
-    504.2,
+    504.3,
     771.0,
-    50.3
+    50.5
    ]
   },
   "ala-i-1": {
    "material": "LW-PLA",
    "volumen_cm3": 165.3,
-   "masa_kg": 0.0992,
+   "masa_kg": 0.099198,
    "centro_mm": [
     352.2,
     -341.5,
-    16.8
+    16.9
    ]
   },
   "ala-i-2": {
    "material": "LW-PLA",
-   "volumen_cm3": 117.3,
-   "masa_kg": 0.070379,
+   "volumen_cm3": 117.4,
+   "masa_kg": 0.070417,
    "centro_mm": [
     417.2,
     -546.8,
-    30.5
+    30.7
    ]
   },
   "ala-i-3": {
    "material": "LW-PLA",
-   "volumen_cm3": 99.8,
-   "masa_kg": 0.059904,
+   "volumen_cm3": 99.9,
+   "masa_kg": 0.059926,
    "centro_mm": [
-    504.2,
+    504.3,
     -771.0,
-    50.2
+    50.4
    ]
   },
   "centro-1": {
@@ -99,22 +99,22 @@
   },
   "centro-2": {
    "material": "PETG",
-   "volumen_cm3": 118.5,
-   "masa_kg": 0.150516,
+   "volumen_cm3": 112.6,
+   "masa_kg": 0.143007,
    "centro_mm": [
-    161.8,
+    162.2,
     -0.0,
-    -29.4
+    -27.0
    ]
   },
   "centro-3": {
    "material": "PETG",
-   "volumen_cm3": 141.6,
-   "masa_kg": 0.179841,
+   "volumen_cm3": 142.3,
+   "masa_kg": 0.180708,
    "centro_mm": [
-    325.6,
+    325.8,
     -0.0,
-    -38.4
+    -39.0
    ]
   },
   "centro-4": {
@@ -134,17 +134,17 @@
    "centro_mm": [
     511.3,
     532.7,
-    32.4
+    33.0
    ]
   },
   "elevon-d-3": {
    "material": "LW-PLA",
    "volumen_cm3": 36.6,
-   "masa_kg": 0.010982,
+   "masa_kg": 0.010981,
    "centro_mm": [
-    570.7,
+    570.6,
     744.1,
-    48.1
+    48.9
    ]
   },
   "elevon-i-2": {
@@ -154,27 +154,27 @@
    "centro_mm": [
     511.3,
     -532.7,
-    32.4
+    33.0
    ]
   },
   "elevon-i-3": {
    "material": "LW-PLA",
    "volumen_cm3": 36.6,
-   "masa_kg": 0.010982,
+   "masa_kg": 0.010981,
    "centro_mm": [
-    570.7,
+    570.6,
     -744.1,
-    48.1
+    48.9
    ]
   },
   "gondola-d-delante": {
    "material": "PETG",
-   "volumen_cm3": 161.3,
-   "masa_kg": 0.104075,
+   "volumen_cm3": 151.0,
+   "masa_kg": 0.090951,
    "centro_mm": [
-    -138.1,
+    -139.8,
     365.0,
-    -73.6
+    -75.3
    ]
   },
   "gondola-d-detras": {
@@ -189,12 +189,12 @@
   },
   "gondola-i-delante": {
    "material": "PETG",
-   "volumen_cm3": 161.3,
-   "masa_kg": 0.104075,
+   "volumen_cm3": 151.0,
+   "masa_kg": 0.090951,
    "centro_mm": [
-    -138.1,
+    -139.8,
     -365.0,
-    -73.6
+    -75.3
    ]
   },
   "gondola-i-detras": {
@@ -209,30 +209,30 @@
   },
   "panza": {
    "material": "PETG",
-   "volumen_cm3": 92.1,
-   "masa_kg": 0.116962,
+   "volumen_cm3": 92.2,
+   "masa_kg": 0.117076,
    "centro_mm": [
-    238.8,
+    227.2,
     -0.0,
-    -94.4
+    -93.5
    ]
   },
   "pilon-d": {
    "material": "PETG",
-   "volumen_cm3": 146.9,
-   "masa_kg": 0.063176,
+   "volumen_cm3": 148.0,
+   "masa_kg": 0.063544,
    "centro_mm": [
-    380.0,
+    380.2,
     365.4,
     -1.7
    ]
   },
   "pilon-i": {
    "material": "PETG",
-   "volumen_cm3": 146.9,
-   "masa_kg": 0.063176,
+   "volumen_cm3": 148.0,
+   "masa_kg": 0.063544,
    "centro_mm": [
-    380.0,
+    380.2,
     -365.4,
     -1.7
    ]
@@ -240,7 +240,7 @@
   "raiz-d-1": {
    "material": "LW-PLA",
    "volumen_cm3": 56.6,
-   "masa_kg": 0.033981,
+   "masa_kg": 0.03398,
    "centro_mm": [
     208.4,
     146.2,
@@ -280,41 +280,41 @@
   "tapa-servo-d-exterior": {
    "material": "PETG",
    "volumen_cm3": 2.3,
-   "masa_kg": 0.002898,
+   "masa_kg": 0.002917,
    "centro_mm": [
     488.8,
     735.0,
-    32.2
+    32.3
    ]
   },
   "tapa-servo-d-interior": {
    "material": "PETG",
    "volumen_cm3": 2.2,
-   "masa_kg": 0.002792,
+   "masa_kg": 0.002803,
    "centro_mm": [
     408.3,
     520.0,
-    17.2
+    17.3
    ]
   },
   "tapa-servo-i-exterior": {
    "material": "PETG",
    "volumen_cm3": 2.3,
-   "masa_kg": 0.002898,
+   "masa_kg": 0.002917,
    "centro_mm": [
     488.8,
     -735.0,
-    32.2
+    32.3
    ]
   },
   "tapa-servo-i-interior": {
    "material": "PETG",
    "volumen_cm3": 2.2,
-   "masa_kg": 0.002792,
+   "masa_kg": 0.002803,
    "centro_mm": [
     408.3,
     -520.0,
-    17.2
+    17.3
    ]
   }
  }

@@ -219,7 +219,11 @@ Z_FUSELAJE = -0.02           # el eje del fuselaje y de la hélice de empuje
 # hasta dejarle 30 mm. La deriva va colgada de la góndola de atrás y centrada
 # en su motor (`avion._gondola_con_aleta`): su x sale de los rotores.
 Z_VIGA = -0.012
-PATA_CUERDA_MM = (90, 60)
+# La pata delantera, más gruesa y más corta que la deriva (F13.15 (patas)):
+# la NACA 0008 de 90 → 60 pandeaba a 31 N y un aterrizaje a 2 g le pide 28;
+# la 0012 de 70 → 50 aguanta 41 y pesa menos (cuentas a mano del 2026-11-19).
+PATA_CUERDA_MM = (70, 50)
+PATA_PERFIL = "naca0012"
 # El alto de las derivas (m) sale de pedirles estabilidad de guiñada:
 # Cn_beta de 0,001 por grado o más respecto al centro de gravedad, el borde
 # bajo de lo típico en un avión ligero (criterio del asistente). Se calculaba
@@ -603,7 +607,7 @@ def perfiles():
     """Las coordenadas que dibuja FreeCAD, en fracciones de cuerda, con el
     borde de salida abierto un 0,6 % de la cuerda para poder imprimirlo."""
     salida = {}
-    for de in ("mh60", "mh78", "naca0008"):
+    for de in ("mh60", "mh78", "naca0008", PATA_PERFIL):
         a = asb.Airfoil(de).repanel(n_points_per_side=24)
         # `set_TE_thickness` de AeroSandbox 4.2 abría el borde al revés y las
         # dos caras se cruzaban (FreeCAD: «lados que se cruzan»). Se abre aquí:
@@ -637,7 +641,7 @@ def diseno_mm(r):
         "deriva": {"x": round(X_DERIVA * 1000),
                    "cuerda": [round(c * 1000) for c in r["_deriva_m"][:2]],
                    "alto": round(r["_deriva_m"][2] * 1000)},
-        "pata": {"cuerda": list(PATA_CUERDA_MM)},
+        "pata": {"cuerda": list(PATA_CUERDA_MM), "perfil": PATA_PERFIL},
         # La pata y la deriva van en las góndolas (`avion._gondola_con_aleta`).
         # El motor, el iFlight XING 4214: Ø50 × 33 según las tiendas.
         "rotores": {"y": round(ro["y_viga"] * 1000), "x": [round(ro["x_delante"] * 1000),

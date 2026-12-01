@@ -798,6 +798,31 @@ imprimir; lo que dejó abierto está abajo.
   «alerones» bajo los motores y no una cola con un servo:** son las dos
   patas y las dos derivas, fijas; se le explicó y se le ofreció bajar a
   dos elevones o una cola en V invertida. Sin decidir.
+- **Pedido por él el 2026-11-19: tubos de carbono en vez de las patas de
+  delante** («y deja las de atrás, que trabajan»). Cuentas a mano antes de
+  tocar nada: un tubo redondo sumaba resistencia y adelgazar la pata la
+  dejaba pandear; la de entonces (NACA 0008 de 90 → 60) ya iba justa
+  (31 N contra 28 de un aterrizaje a 2 g). **Eligió «Stiffer, lighter
+  leg»**: NACA 0012 de 70 → 50 (F13.15 (patas), `tests/test_avion_patas.py`,
+  columna de Euler a mano; **supuestos del asistente**: PETG de pie a
+  1 500 MPa, 2 g y un 30 % de margen). **Hecho A MANO por el asistente,
+  sin modelo, el 2026-12-01:** la primera versión 12 pedía soportes (el
+  pie de 70 era más corto que la góndola de 80 y dejaba en el aire el
+  agujero de la viga; archivada en `workspace/viejos/`); ahora el bloque
+  del pie llega a toda la góndola. Versiones 12 y 13 del avión (la 13, la
+  12 con la batería 8,7 mm más adelante y la punta a −6,5°: el morro
+  perdió 26 g). 5,66 kg, 1,03 h y 71 km según AeroSandbox; lo impreso,
+  2,10 kg pesado en sus STL. **Preguntó si ya se puede imprimir y volar
+  con su controladora y su GPS:** se le dijo que todavía no. Solo vuela en
+  Gazebo, y Gazebo usa los coeficientes de AeroSandbox: no es una medida
+  aparte. Se le propuso hacerlo por etapas:
+  1. imprimir un tramo de ala con su junta y una góndola, para pesar el
+     LW-PLA y probar el manguito;
+  2. medir en báscula el empuje de un motor al 65 %;
+  3. comprobar que su «px4pilot» tiene 2 MB de memoria;
+  4. imprimir el resto, montarlo y equilibrarlo;
+  5. un primer vuelo bajo, solo como multirrotor;
+  6. la transición y, al final, la misión completa con el GPS.
 
 **2026-11-11 (noche): Fase 10, brazos con transmisión (ADR-021).** Decidido
 por él: **el brazo antes que el avión**; empezar por uno pequeño con servos;
