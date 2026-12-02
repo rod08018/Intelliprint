@@ -187,3 +187,10 @@ if not SOLO and hechas:
     from orchestrator.vista import dibujar_montado, guardar_comprado
     guardar_comprado(P, avion.comprado_a_la_vista(DISENO))
     print("VISTA:", dibujar_montado(P, P / "vista.png"))
+    # Cada pieza, ya colocada en la cama como se imprime: él preguntó, al
+    # recibir el primer tramo del ala sin girar, si era a propósito que no
+    # cupiera en su CORE One L+ (2026-12-01).
+    from orchestrator.en_la_cama import preparar
+    colocadas, sin_colocar = preparar(P, CAMA, {"overhang_max_deg": 45, "bridge_max_mm": 10})
+    print(f"EN LA CAMA {len(colocadas)} de {len(colocadas) + len(sin_colocar)}; "
+          f"sin colocar: {list(sin_colocar)}", flush=True)

@@ -32,6 +32,7 @@ import copy
 import json
 
 import pytest
+from pathlib import Path
 
 from mech_toolkit import avion
 from orchestrator.build import build_part
@@ -169,7 +170,7 @@ def test_se_imprimen_sin_soportes(piezas):
 
 # --- el avión de hoy (`scripts/avion_vtol.json`) ------------------------------------
 
-DE_HOY = ["ala-d-3", "centro-1", "centro-2"]
+DE_HOY = ["ala-d-3", "centro-1", "centro-2", "centro-3"]
 
 
 @pytest.fixture(scope="module")
@@ -202,9 +203,33 @@ def test_la_punta_del_ala_sale_de_una_pieza(de_hoy):
 def test_el_morro_y_el_cuerpo_de_hoy_se_imprimen_sin_soportes(de_hoy):
     from orchestrator.voladizos import como_imprimir
     piden = {}
-    for id_ in ("centro-1", "centro-2"):
+    # El cuerpo central 3 se añadió el 2026-12-01: en la versión 15, con la
+    # batería 70 mm más atrás, la boca de la panza quedó entera dentro de él
+    # y pedía soportes en todas las posturas, y nadie lo miró (lo vio
+    # `en_la_cama` al colocar las piezas para imprimirlas).
+    for id_ in ("centro-1", "centro-2", "centro-3"):
         postura, zonas = como_imprimir(de_hoy[id_] / f"{id_}.stl", PERFIL["overhang_max_deg"],
                                        PERFIL["bridge_max_mm"])
         if postura is None:
             piden[id_] = min(len(z) for z in zonas.values())
     assert piden == {}
+
+
+def test_la_boca_de_la_panza_la_cruza_un_corte_del_cuerpo_central():
+    """Si la boca de la panza cae entera en una celda, sus dos extremos son
+    paredes que se miran: en cualquier postura derecha uno de los dos es un
+    techo de 100 mm de ancho en el aire. Pasó en la versión 15 del avión
+    (2026-12-01): la batería se fue 70 mm atrás y la boca, de x = 243 a 411,
+    quedó dentro de la celda de 230 a 420."""
+    d = json.loads(Path("scripts/avion_vtol.json").read_text(encoding="utf-8"))["diseno"]
+    x0, x1, _ = avion.panza(d)
+    assert any(x0 < c < x1 for c in d["cortes_fuselaje"]), (x0, x1, d["cortes_fuselaje"])
+
+
+def test_unos_cortes_que_dejan_la_boca_en_una_celda_no_valen():
+    d = json.loads(Path("scripts/avion_vtol.json").read_text(encoding="utf-8"))["diseno"]
+    x0, x1, _ = avion.panza(d)
+    malos = copy.deepcopy(d)
+    malos["cortes_fuselaje"] = sorted(c for c in d["cortes_fuselaje"] if not x0 < c < x1)
+    with pytest.raises(Exception, match="boca de la panza"):
+        avion._celdas(malos)

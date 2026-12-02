@@ -851,6 +851,23 @@ imprimir; lo que dejó abierto está abajo.
   de transición (`VT_TRANS_MIN_TM` 10). **Sin hacer:** ráfagas; el cable del
   servo de la cola no tiene paso por la viga; el rumbo magnético estimado
   salta en SITL sin explicar; las compras nuevas son enlaces de búsqueda.
+- **Decidido por él el 2026-12-01: no pasa a tricóptero** como el Stallion
+  («No, se queda así»): ahorraba unos Q1 000 de Q12 269, porque los 4214 se
+  venden de cuatro en cuatro.
+- **Pedido por él ese día, al recibir el primer tramo del ala sin girar:**
+  «esa pieza es más grande que la cama… ¿eso es deseado?». Ahora cada pieza
+  sale también colocada como se imprime, en `imprimir/` del proyecto, con un
+  `LEEME.md` (`orchestrator/en_la_cama.py`): la primera postura sin soportes
+  en la que además cabe, girada sobre la cama con el mayor margen. Las dos
+  cosas se miden juntas; el banco las mide por separado. **Al colocarlas
+  salió un fallo de la versión 15, que se le había contado sin soportes:**
+  el cuerpo central 3 pedía soportes en todas las posturas (el registro de la
+  construcción lo decía y no se miró). La batería se fue 70 mm atrás y la
+  boca de la panza quedó entera en una celda; el corte de 230 pasa a 250 y
+  el kit ya no acepta cortes que no partan la boca. **Versión 16**, a mano por
+  el asistente y sin modelo (`2026-12-01-ala-cola-en-v-cortes-a-mano-sin-
+  modelo`): 37 piezas, todas colocadas en la cama de 300 × 300 × 330 sin
+  soportes; lo impreso pesa lo mismo (2,23 kg).
 
 **2026-11-11 (noche): Fase 10, brazos con transmisión (ADR-021).** Decidido
 por él: **el brazo antes que el avión**; empezar por uno pequeño con servos;

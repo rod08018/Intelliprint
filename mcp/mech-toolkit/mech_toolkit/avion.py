@@ -372,6 +372,16 @@ def _celdas(d):
                          f"cola (x = {x1:g}), no de {cortes[0]:g} a {cortes[-1]:g}")
         if any(b <= a for a, b in zip(cortes, cortes[1:])):
             raise _error(f"los cortes del cuerpo central no van en orden: {cortes}")
+        # La boca de la panza entera en una celda deja sus dos extremos como
+        # paredes que se miran, y en cualquier postura uno es un techo de
+        # 100 mm en el aire: pasó en la versión 15 (2026-12-01), con la
+        # batería 70 mm más atrás, y el cuerpo central 3 pedía soportes.
+        if any(c["id"] == "bateria" for c in d.get("dentro", [])):
+            b0, b1, _ = panza(d)
+            if not any(b0 < c < b1 for c in cortes):
+                raise _error(f"ningún corte del cuerpo central cae en la boca de la panza "
+                             f"(x de {b0:.1f} a {b1:.1f}): sus dos extremos quedan en una "
+                             f"celda y uno de ellos se imprime en el aire. Cortes: {cortes}")
         n = len(cortes) - 1
     else:
         n = math.ceil((x1 - x0) / celda - 1e-9)

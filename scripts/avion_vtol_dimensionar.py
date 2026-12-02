@@ -922,9 +922,12 @@ def diseno_mm(r):
         # Y cortadas a mano: el borde de ataque del centro va a 41° (de x = 0
         # en y = 0 a 150 en y = 170) y la celda que lo llevaba, de pie sobre
         # su corte de delante, pedía soportes en su morro. Detrás de él (en
-        # 105) se imprime sobre su cara de atrás; 230 y 420 parten la boca de
-        # la panza (de 156 a 324) como en las celdas que ya se imprimían.
-        "cortes_fuselaje": [round(FUSELAJE[0][0] * 1000), 105, 230, 420,
+        # 105) se imprime sobre su cara de atrás. Un corte tiene que partir la
+        # boca de la panza: 230 y 420 la partían de 156 a 324, pero con la cola
+        # en V la batería se fue 70 mm atrás, la boca (de 242 a 410) quedó
+        # entera en la celda 3 y esta pedía soportes (versión 15,
+        # 2026-12-01). Con 250, las cuatro se imprimen sin soportes.
+        "cortes_fuselaje": [round(FUSELAJE[0][0] * 1000), 105, 250, 420,
                             round(FUSELAJE[-1][0] * 1000)],
         # Cuatro celdas, y no tres, aunque de pie caben en 325 mm: las orillas
         # de la boca de la panza y el borde de salida del centro piden
