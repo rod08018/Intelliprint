@@ -461,13 +461,29 @@ def piezas(d) -> list[tuple[str, str, str]]:
         pilon = ("une la viga al ala con dos M3 que llegan a la funda del larguero"
                  if d.get("pilon_atornillado") else "une la viga al ala")
         if d["rotores"].get("aletas"):
+            cola = "cola" in d
             lista += [(f"gondola-{lado}-delante", f"Góndola delantera {ala}",
                        "un motor de sustentación sobre la viga y, debajo, la pata delantera: "
                        "para posarse"),
                       (f"gondola-{lado}-detras", f"Góndola trasera {ala}",
+                       "un motor de sustentación sobre la viga y, debajo, la pata trasera; "
+                       "dentro se empalma la viga con el trozo de la cola, que su M3 sujeta"
+                       if cola else
                        "un motor de sustentación sobre la viga y, debajo, la deriva: "
                        "estabilidad de guiñada y pata trasera"),
                       (f"pilon-{lado}", f"Pilón {el}", pilon)]
+            if cola:
+                lista += [(f"cola-{lado}-1", f"Cola {el}, abajo",
+                           "el panel de abajo de la cola en V: abraza el final de la viga y "
+                           "lleva el servo, por dentro de la V, y el timón"),
+                          (f"tapa-servo-{lado}-cola", f"Tapa del servo de la cola {el}",
+                           "tapa el hueco del servo de la cola, con ranura para el brazo"),
+                          (f"timon-{lado}", f"Timón {el}",
+                           "de profundidad y de dirección a la vez (cola en V); va con tres "
+                           "bisagras de papel y su cuerno por abajo"),
+                          (f"cola-{lado}-2", f"Cola {el}, arriba",
+                           "el panel de arriba de la cola en V: se pega al de abajo por su "
+                           "costilla y al del otro lado en la cima")]
             continue
         lista += [(f"gondola-{lado}-delante", f"Góndola delantera {ala}",
                    "un motor de sustentación sobre la viga"),
@@ -664,8 +680,20 @@ def tubos(d) -> list[dict]:
                         "diametro": m["pasador"][0]})
         x0, x1 = extremos_viga(d)
         y, zv = s * d["rotores"]["y"], _z_viga(d)
-        out.append({"id": f"viga-{lado}", "de": (x0, y, zv), "a": (x1, y, zv),
-                    "diametro": d["rotores"]["viga"]})
+        xe = empalme_viga(d)
+        dv = d["rotores"]["viga"]
+        out.append({"id": f"viga-{lado}", "de": (x0, y, zv), "a": (xe or x1, y, zv),
+                    "diametro": dv})
+        if xe is not None:
+            # El trozo de la cola, a tope con el de delante, y el manguito que
+            # los une por dentro (F13.16 (cola)).
+            out.append({"id": f"viga-cola-{lado}", "de": (xe, y, zv), "a": (x1, y, zv),
+                        "diametro": dv, "a_tope_de": f"viga-{lado}"})
+            di = TUBO_INTERIOR[float(dv)]
+            out.append({"id": f"empalme-{lado}", "de": (xe - EMPALME_VIGA / 2, y, zv),
+                        "a": (xe + EMPALME_VIGA / 2, y, zv), "diametro": di,
+                        "diametro_interior": TUBO_INTERIOR.get(float(di)),
+                        "dentro_de": [f"viga-{lado}", f"viga-cola-{lado}"]})
     return out
 
 
@@ -1181,14 +1209,54 @@ def _abajo_de(d, que):
     return c["en"][2] - c["caja"][2] / 2
 
 
+def _ejes_panza(d):
+    """[(x, z)] de los dos M3 que cruzan la panza de lado a lado."""
+    x0, x1, zc = panza(d)
+    return [(x, zc + ALTO_LABIO / 2) for x in (x0 + 20, x1 - 20)]
+
+
 def _tornillos_panza(kit, d):
     """Cuatro M3 de lado a lado por el marco y la pestaña de la panza."""
-    x0, x1, zc = panza(d)
     todos = None
-    for x in (x0 + 20, x1 - 20):
-        t = kit.cilindro(3.3, 400, en=(x, -200, zc + ALTO_LABIO / 2), eje="y")
+    for x, z in _ejes_panza(d):
+        t = kit.cilindro(3.3, 400, en=(x, -200, z), eje="y")
         todos = t if todos is None else todos + t
     return todos
+
+
+def _insertos_panza(kit, d):
+    """Cada M3 de la panza entra por la derecha y rosca en un inserto de la
+    pared izquierda, metido desde fuera con la boca en la piel
+    (F13.17 (insertos)): la panza se abre en cada vuelo para cambiar la batería, e
+    iban con tuerca."""
+    import FreeCAD
+    import Part
+    fus = _fuselaje(kit, d)._forma
+    todos = None
+    for x, z in _ejes_panza(d):
+        # La piel, en la forma de verdad: la transición pasa lisa por las
+        # secciones y entre ellas se ensancha; con la elipse interpolada, en
+        # x = 322 el inserto caía 10 mm dentro del fuselaje (2026-12-01).
+        linea = Part.makeLine(FreeCAD.Vector(x, -1000, z), FreeCAD.Vector(x, 0, z))
+        y = min(v.Point.y for v in fus.common(linea).Vertexes)
+        t = _inserto(kit, (x, y, z), (0.0, 1.0, 0.0))
+        todos = t if todos is None else todos + t
+    return todos
+
+
+def extremos_pitot(d):
+    """((x, y, z) de la punta, (x, y, z) del final) del agujero del tubo del
+    pitot (F13.18 (pitot)): por el eje del morro, 5 mm por delante de él, hasta
+    5 mm antes de la electrónica, que está a esa altura. Recto y a lo largo de
+    x: con la celda del morro de pie, vertical, sin tejado que imprimir."""
+    x, _, _, z = _fus(d)[0]
+    c = next(c for c in d["dentro"] if c["id"] == "electronica")
+    return (x - 5.0, 0.0, z), (c["en"][0] - c["caja"][0] / 2 - 5.0, 0.0, z)
+
+
+def _pitot(kit, d):
+    (x0, y, z), (x1, _, _) = extremos_pitot(d)
+    return kit.cilindro(d["pitot"]["diametro"] + 0.3, x1 - x0, en=(x0, y, z), eje="x")
 
 
 def _repisa(kit, d):
@@ -1269,6 +1337,10 @@ def _cuerpo_central(kit, d, celda=None, lado="d"):
     # La boca de la panza, y sus tornillos.
     cuerpo = cuerpo - kit.caja(x1 - x0, 400, 300, en=(x0, -200, zc - 300))
     cuerpo = cuerpo - _tornillos_panza(kit, d)
+    if d.get("insertos"):
+        cuerpo = cuerpo - _insertos_panza(kit, d)
+    if d.get("pitot"):
+        cuerpo = cuerpo - _pitot(kit, d)
     # El motor de empuje en la cola: cuatro M3 en un círculo de 19 (motores de
     # la clase 28xx) y el paso del eje, que acaba en cono: con fondo plano era
     # un techo al imprimir de pie (prueba del 2026-11-16).
@@ -1322,6 +1394,10 @@ def _panza_pieza(kit, d):
     # válido (2 de cada 12 construcciones iguales, y otra vez en los tests,
     # 2026-11-16): sus booleanas en paralelo no dan siempre lo mismo.
     pestana = pestana - _tornillos_panza(kit, d)
+    if d.get("insertos"):
+        # Lo que asome del inserto de la pared izquierda no la toca.
+        for x, z in _ejes_panza(d):
+            pestana = pestana - kit.cilindro(INSERTO_M3["fuera"], 200, en=(x, -200, z), eje="y")
     p = piel + reborde + quillas + bandeja + pestana
     for x, l, a in d.get("ventanas", []):
         p = p - _rombo(kit, d, x, l, a)
@@ -1605,6 +1681,30 @@ def _cuerno(kit, d, k):
     return todos
 
 
+INSERTO_M3 = {"diametro": 4.0, "hondo": 6.5, "boca": 5.0, "fuera": 5.2}
+"""El agujero de un inserto de latón M3 × 5,7, de los que se meten con el
+soldador (F13.17 (insertos)): Ø4,0 y 6,5 de hondo (0,8 más que el inserto,
+para el plástico que desplaza) y, en la boca, la muesca que él pidió el
+2026-12-01 («haz una muesca para que sea fácil meterle los insertos»): un cono
+a 45° de Ø5,0 a Ø4,0 que lo centra y lo guía. `fuera`: el paso, con holgura,
+para lo que asome de un inserto por la otra cara. **Supuestos del asistente**
+hasta medirlo en su impresora: los fabricantes dan de 4,0 a 4,2."""
+
+
+def _inserto(kit, boca, eje):
+    """El agujero de un inserto M3 con su muesca, desde `boca` (x, y, z), en la
+    cara, hacia dentro de la pieza a lo largo de `eje` (unitario)."""
+    ins = INSERTO_M3
+    agujero = _cilindro_hacia(kit, ins["diametro"], ins["hondo"], boca, eje)
+    # La muesca empieza 1 mm fuera de la cara, para cortarla limpia aunque la
+    # cara sea curva: de Ø7 ahí a Ø4 a 0,5 mm dentro, a 45°.
+    fuera = 1.0
+    m = (ins["boca"] - ins["diametro"]) / 2
+    base = tuple(b - e * fuera for b, e in zip(boca, eje))
+    return agujero + kit.cono(ins["boca"] + 2 * fuera, ins["diametro"], m + fuera, en=base,
+                              eje=tuple(eje))
+
+
 def _cilindro_hacia(kit, diametro, largo, base, eje):
     """Un cilindro desde `base` (x, y, z) a lo largo del vector unitario `eje`."""
     import FreeCAD
@@ -1797,8 +1897,26 @@ def extremos_viga(d) -> tuple[float, float]:
     ro = d["rotores"]
     if ro.get("aletas"):
         pata = d.get("pata", {}).get("cuerda", PATA_CUERDA)
+        if "cola" in d:
+            # La cola en V va sobre el final de la viga (F13.16 (cola)).
+            return ro["x"][0] - pata[0] / 2, d["cola"]["x"] + d["cola"]["cuerda"]
         return ro["x"][0] - pata[0] / 2, ro["x"][1] + d["deriva"]["cuerda"][0] / 2
     return ro["x"][0] - MEDIO_LARGO_GONDOLA, ro["x"][1] + MEDIO_LARGO_GONDOLA
+
+
+EMPALME_VIGA = 150.0
+"""Largo del manguito de 12 × 10 que une los dos trozos de una viga."""
+
+
+def empalme_viga(d):
+    """x donde se empalma cada viga, o None si cabe en un tubo. Con la cola
+    en V la viga pasa del metro que se vende (unos 1 240 mm): se empalma
+    dentro de la góndola trasera, que la abraza y la cruza con su M3, y el
+    trozo de atrás con la cola se desmonta entero (F13.16 (cola))."""
+    x0, x1 = extremos_viga(d)
+    if x1 - x0 <= TUBO_COMPRADO:
+        return None
+    return d["rotores"]["x"][1]
 
 
 def comprado_a_la_vista(d) -> dict[str, list]:
@@ -1811,10 +1929,12 @@ def comprado_a_la_vista(d) -> dict[str, list]:
     arriba = zv + dv / 2 + 12          # la cara de arriba de la góndola (`_gondola`)
     motor = ro.get("motor", MOTOR_SUBIR)
     out = {}
+    vigas = [t for t in tubos(d) if t["id"].startswith("viga")]
     for lado, s in (("d", 1), ("i", -1)):
         y = s * ro["y"]
-        x0, x1 = extremos_viga(d)
-        out[f"viga-{lado}"] = _cilindro_tris((x0, y, zv), (1, 0, 0), x1 - x0, dv / 2)
+        for t in vigas:
+            if t["id"].endswith(f"-{lado}"):
+                out[t["id"]] = _cilindro_tris(t["de"], (1, 0, 0), t["a"][0] - t["de"][0], dv / 2)
         for donde, x in (("delante", ro["x"][0]), ("detras", ro["x"][1])):
             out[f"motor-{lado}-{donde}"] = _cilindro_tris((x, y, arriba), (0, 0, 1),
                                                           motor[1], motor[0] / 2)
@@ -1839,10 +1959,11 @@ def comprado_a_la_vista(d) -> dict[str, list]:
     return out
 
 
-def _gondola(kit, d, x):
+def _gondola(kit, d, x, pasador=True):
     """El soporte de un motor de sustentación: abraza la viga y deja arriba una
     cara plana con cuatro M3 en un círculo de 25 (compruébalo con el motor que
-    compres) y el paso del eje."""
+    compres) y el paso del eje. Sin `pasador`, el M3 que la cruza lo taladra
+    quien le añada algo (`_pasador_gondola`)."""
     ro = d["rotores"]
     y, zv, dv = ro["y"], _z_viga(d), ro["viga"]
     arriba = zv + dv / 2 + 12
@@ -1860,6 +1981,24 @@ def _gondola(kit, d, x):
         a = math.radians(45 + 90 * k)
         g = g - kit.cilindro(2.8, 9, en=(x + 12.5 * math.cos(a), y + 12.5 * math.sin(a),
                                           arriba - 8.5))
+    return _pasador_gondola(kit, d, g, x) if pasador else g
+
+
+def _pasador_gondola(kit, d, g, x):
+    """El M3 que cruza la góndola y la viga. Se taladra lo último: el bloque
+    del pie de una pata o una deriva (24 de ancho) rellenaba, añadido después,
+    el agujero entre la viga y la pared y los 4,5 mm más hondos del inserto
+    (visto el 2026-12-01 al medir el inserto en la malla)."""
+    ro = d["rotores"]
+    y, zv, L = ro["y"], _z_viga(d), MEDIO_LARGO_GONDOLA
+    if d.get("insertos"):
+        # Rosca en un inserto de la pared de fuera (F13.17 (insertos)); en la
+        # trasera es el que suelta el trozo de viga con la cola. A x + L/2,
+        # donde la góndola aún mide 34 de ancho: en x + L/2 + 6 se estrecha y
+        # a la viga le quedaban 0,85 mm.
+        xp = x + L / 2
+        g = g - kit.cilindro(3.3, 60, en=(xp, y - 30, zv), eje="y")
+        return g - _inserto(kit, (xp, y + 17.0, zv), (0.0, -1.0, 0.0))
     return g - kit.cilindro(3.3, 60, en=(x + L / 2 + 6, y - 30, zv), eje="y")   # pasador M3
 
 
@@ -1964,7 +2103,14 @@ def _pilon(kit, d):
                                     2 * c, plano="yz", desde=x - c / 2)
         placa = placa - _tornillos_pilon(kit, d)
         for xt, yt in _tornillos_pilon_en(d):
-            placa = placa - kit.hexagono(5.8, 2.6, en=(xt, yt, zv - 2.01))
+            if d.get("insertos"):
+                # El tornillo baja desde el ala: el inserto, en la cara de
+                # arriba (F13.17 (insertos)); era una tuerca cautiva abajo.
+                _, abajo = _caras_en(d, yt)
+                z = _z_cara(abajo, xt) - HOLGURA_PILON
+                placa = placa - _inserto(kit, (xt, yt, z), (0.0, 0.0, -1.0))
+            else:
+                placa = placa - kit.hexagono(5.8, 2.6, en=(xt, yt, zv - 2.01))
     return placa
 
 
@@ -1994,7 +2140,7 @@ def _gondola_con_aleta(kit, d, x, cuerda, alto, perfil=None):
     zv, dv = _z_viga(d), d["rotores"]["viga"]
     x0 = x - cuerda[0] / 2
     techo = zv + dv / 2 + 12
-    p = _gondola(kit, d, x) + _pie(kit, d, x0, cuerda, alto, techo=techo,
+    p = _gondola(kit, d, x, pasador=False) + _pie(kit, d, x0, cuerda, alto, techo=techo,
                                    viga=False, perfil=perfil or PERFIL_ALETA)
     # Una pata más corta que la góndola (70 de cuerda en 80, F13.15 (patas))
     # dejaba en el aire sus puntas y el agujero de la viga sin tejado: pedía
@@ -2005,7 +2151,7 @@ def _gondola_con_aleta(kit, d, x, cuerda, alto, perfil=None):
         p = p + kit.transicion([(kit.rectangulo(largo, dv + 8, 4), zv - dv / 2 - 4),
                                 (kit.rectangulo(largo, dv + 8, 4), techo)],
                                eje="z", en=(x, y, 0))
-    return _sin_viga(kit, d, p, x - largo / 2, x + largo / 2)
+    return _pasador_gondola(kit, d, _sin_viga(kit, d, p, x - largo / 2, x + largo / 2), x)
 
 
 def _pie(kit, d, x0, cuerda, alto, techo=None, viga=True, perfil=None):
@@ -2029,6 +2175,183 @@ def _pie(kit, d, x0, cuerda, alto, techo=None, viga=True, perfil=None):
     return _sin_viga(kit, d, p, x0, x0 + c0) if viga else p
 
 
+# --- La cola en V invertida (F13.16 (cola)) ---------------------------------
+# Decidida por él el 2026-12-01: «usemos la cola en V invertida», por
+# estabilidad con viento. Una Λ: de la punta de cada viga sube hacia el centro
+# y se junta arriba. Cada lado mide unos 477 mm y la cama 330 de alto: va en
+# dos piezas, la de abajo (abraza la viga, lleva el servo y el timón) y la de
+# arriba (se pega a la de abajo por una costilla y a la del otro lado en la
+# cima, por un corte a inglete). Cada una se imprime de pie sobre su junta,
+# como un tramo de ala: se dibujan con las mismas funciones que el ala, en un
+# diseño «local» cuyo eje y va a lo largo del panel, y luego se giran a su
+# sitio.
+
+COLA_ABAJO = 300.0
+"""Lo que mide el panel de abajo de su junta al eje de la viga; con el pie que
+abraza la viga, unos 311 de pie en la cama de 330."""
+PIE_COLA = 2.5
+"""La pared del pie de la cola alrededor de la viga de Ø16."""
+PIE_COLA_GRADOS = 40.0
+"""El pie acaba por abajo en V, a 40° de la vertical al imprimirlo de pie: es
+el techo del hueco del timón."""
+
+
+def _cola_geo(d):
+    """(ángulo de la V, largo de un lado, z de la viga, z de la cima)."""
+    c, ro = d["cola"], d["rotores"]
+    zv = _z_viga(d)
+    return (math.atan2(c["alto"], ro["y"]), math.hypot(c["alto"], ro["y"]), zv, zv + c["alto"])
+
+
+def _cola_marco(d, parte):
+    """(origen, ey, ez) del panel `parte` (1, abajo; 2, arriba) del lado
+    derecho: su y local va de la junta (0) hacia la viga o hacia la cima, que
+    es hacia arriba al imprimirlo; x es la del avión."""
+    g, largo, zv, cima = _cola_geo(d)
+    abajo = (0.0, math.cos(g), -math.sin(g))          # de la cima a la viga
+    s = largo - COLA_ABAJO
+    junta = (0.0, s * math.cos(g), cima - s * math.sin(g))
+    ey = abajo if parte == 1 else tuple(-v for v in abajo)
+    ez = (0.0, -ey[2], ey[1])                          # x × ey
+    return junta, ey, ez
+
+
+def _caja_servo(d):
+    for cosa in d.get("dentro", []):
+        if cosa["id"].startswith("servo-d-") and "caja" in cosa:
+            return cosa["caja"]
+    return (30, 34, 13)
+
+
+def _cola_local(d, parte):
+    """(diseño «local», alto) de un panel, para dibujarlo con las funciones
+    del ala: una sola estación, de perfil simétrico, alargada por los dos
+    lados. La torsión es la incidencia de la cola, con el signo de su z local."""
+    c = d["cola"]
+    _, ey, ez = _cola_marco(d, parte)
+    _, largo, _, _ = _cola_geo(d)
+    alto = COLA_ABAJO if parte == 1 else largo - COLA_ABAJO
+    tw = c.get("incidencia", 0.0) * (1 if ez[2] > 0 else -1)
+    est = [-30.0, c["x"], 0.0, c["cuerda"], tw, c.get("perfil", "naca0012")]
+    dl = {"estaciones": [est, [alto + 30.0] + est[1:]], "raiz": 0, "tramo_max": 1e9,
+          "largueros": [], "elevon": [0.0 if parte == 1 else 1e9, c.get("timon", 0.65)],
+          "mandos": d.get("mandos") or {"bisel": MANDOS["bisel"]}, "dentro": []}
+    if parte == 1:
+        # El servo, a `servo` del largo desde la viga, por la cara de abajo
+        # de su panel (la de dentro de la Λ).
+        y = COLA_ABAJO - c.get("servo", 0.35) * largo
+        dl["dentro"] = [{"id": "servo-d-cola", "en": [c["x"] + 0.4 * c["cuerda"], y, 0.0],
+                         "caja": list(_caja_servo(d))}]
+    return dl, alto
+
+
+def _a_su_sitio(cuerpo, d, parte):
+    """Lleva un cuerpo dibujado en el marco local del panel `parte` a su
+    sitio (lado derecho). Es un giro y un desplazamiento: no cambia su forma."""
+    import FreeCAD
+    o, ey, ez = _cola_marco(d, parte)
+    m = FreeCAD.Matrix(1, ey[0], ez[0], o[0], 0, ey[1], ez[1], o[1],
+                       0, ey[2], ez[2], o[2], 0, 0, 0, 1)
+    f = cuerpo._forma.copy()
+    f.transformShape(m)
+    return cuerpo._nuevo(f)
+
+
+def cola_punta_del_pie(d) -> float:
+    """La y local del panel de abajo donde acaba la V del pie: hasta ahí llega
+    el hueco del timón."""
+    r = (d["rotores"]["viga"] + HOLGURA_TUBO) / 2 + PIE_COLA
+    return COLA_ABAJO - r - r / math.tan(math.radians(PIE_COLA_GRADOS))
+
+
+def _pie_cola(kit, d):
+    """El pie que abraza la viga, en el marco local del panel de abajo: un
+    prisma a lo largo de x, de la cuerda de la cola, que acaba por abajo en V
+    y por arriba con las esquinas cortadas."""
+    c = d["cola"]
+    r = (d["rotores"]["viga"] + HOLGURA_TUBO) / 2 + PIE_COLA
+    y = COLA_ABAJO
+    puntos = [(cola_punta_del_pie(d), 0.0), (y - r, -r), (y + 0.6 * r, -r), (y + r, -0.4 * r),
+              (y + r, 0.4 * r), (y + 0.6 * r, r), (y - r, r)]
+    return kit.extruir(puntos, c["cuerda"], plano="yz", desde=c["x"])
+
+
+def _agujero_viga_cola(kit, d):
+    """La viga por el pie, en gota hacia arriba al imprimirlo (+y local)."""
+    c = d["cola"]
+    dv = d["rotores"]["viga"]
+    r = (dv + HOLGURA_TUBO) / 2
+    y = COLA_ABAJO
+    k = r / math.sqrt(2)
+    agujero = kit.cilindro(dv + HOLGURA_TUBO, c["cuerda"] + 20, en=(c["x"] - 10, y, 0.0),
+                           eje="x")
+    gota = kit.extruir([(y + k, -k), (y + r * math.sqrt(2), 0.0), (y + k, k)],
+                       c["cuerda"] + 20, plano="yz", desde=c["x"] - 10)
+    return agujero + gota
+
+
+def _cola_panel(kit, d, parte):
+    """El panel `parte` de la cola, en su marco local: hueco, con costilla en
+    la junta; el de abajo con el pie, el servo y el hueco del timón; el de
+    arriba, largo de más, para cortarlo a inglete en la cima."""
+    dl, alto = _cola_local(d, parte)
+    c = d["cola"]
+    if parte == 1:
+        panel = _ala_entre(kit, dl, 0.0, alto, 0)
+        hueco = _hueco_tramo(kit, dl, 0.0, cola_punta_del_pie(d) - PIEL_ALA, 0, True, False,
+                             raiz_cerrada=True, fuera_cerrada=True)
+        s = _servos(dl)[0]
+        panel = (panel - hueco) + (_cajon_servo(kit, dl, s) & panel)
+        panel = panel - _bisagra(kit, dl, 0.0, COLA_ABAJO, -HOLGURA_BISAGRA)
+        panel = panel + _pie_cola(kit, d)
+        panel = panel - _agujero_viga_cola(kit, d) - _hueco_servo(kit, dl, s)
+        panel = panel - _ranuras_bisagra(kit, dl, 1)
+        # El cable del servo sube por dentro del panel hasta la viga y entra
+        # en ella por un agujero que se le taladra (12 mm libres por dentro).
+        return panel - kit.cilindro(CANAL_CABLES, COLA_ABAJO - s["y"],
+                                    en=(s["en"][0], s["y"], 0.0), eje="y")
+    panel = _ala_entre(kit, dl, 0.0, alto + 25.0, 0)
+    # El inglete de la cima es el plano y = 0 del avión: en el marco local
+    # cae entre alto ± (medio grueso)·tan Γ. El hueco acaba antes, con su
+    # tejado y una piel, para que la cara que se pega sea maciza.
+    g, _, _, _ = _cola_geo(d)
+    medio = max(_grueso(c.get("perfil", "naca0012"), u / 40) for u in range(41)) * c["cuerda"] / 2
+    fin = alto - medio * math.tan(g) - 1.5
+    return panel - _hueco_tramo(kit, dl, 0.0, fin, 0, False, False, raiz_cerrada=True,
+                                fuera_cerrada=True)
+
+
+def _cola_pieza(kit, d, parte, lado):
+    panel = _a_su_sitio(_cola_panel(kit, d, parte), d, parte)
+    if parte == 2:
+        panel = panel - kit.caja(4000, 2000, 4000, en=(-2000, -2000, -2000))
+    return _lado(panel, lado)
+
+
+def _timon(kit, d, lado):
+    """El timón (de profundidad y de dirección a la vez: cola en V), del panel
+    de abajo: de la junta a la V del pie, con el frente en V como los elevones,
+    sus ranuras de bisagra y los agujeros de su cuerno."""
+    dl, _ = _cola_local(d, 1)
+    y0, y1 = 2 * HOLGURA_BISAGRA, cola_punta_del_pie(d) - 1.0
+    t = _ala_entre(kit, dl, y0, y1, 0) & _elevon_v(kit, dl, y0, y1, 0)
+    t = t - _ranuras_bisagra(kit, dl, 1) - _cuerno(kit, dl, 1)
+    return _lado(_a_su_sitio(t, d, 1), lado)
+
+
+def recorrido_timon(d) -> float:
+    """Los grados que gira el timón antes de tocar su panel: lo de
+    `recorrido_elevon` en el diseño local del panel de abajo, a media altura
+    del timón (de una sola estación, es el mismo en todo él)."""
+    dl, _ = _cola_local(d, 1)
+    return recorrido_elevon(dl, cola_punta_del_pie(d) / 2)
+
+
+def _tapa_cola(kit, d, lado):
+    dl, _ = _cola_local(d, 1)
+    return _lado(_a_su_sitio(_tapa_servo(kit, dl, _servos(dl)[0]), d, 1), lado)
+
+
 def pieza(kit, d, id_):
     """La pieza `id_` de `piezas(d)`, en su sitio."""
     ids = [p[0] for p in piezas(d)]
@@ -2038,6 +2361,12 @@ def pieza(kit, d, id_):
     lado = partes[1] if len(partes) > 1 and partes[1] in ("d", "i") else "d"
     if partes[0] == "panza":
         return _panza_pieza(kit, d)
+    if partes[0] == "tapa" and partes[3] == "cola":
+        return _tapa_cola(kit, d, partes[2])
+    if partes[0] == "cola":
+        return _cola_pieza(kit, d, int(partes[2]), lado)
+    if partes[0] == "timon":
+        return _timon(kit, d, lado)
     if partes[0] == "tapa":
         s = next(s for s in _servos(d) if s["elevon"] == partes[3])
         return _lado(_tapa_servo(kit, d, s), partes[2])
@@ -2175,11 +2504,14 @@ def _pieza_rotores(kit, d, partes, lado):
         delante = partes[2] == "delante"
         x = ro["x"][0 if delante else 1]
         if ro.get("aletas"):
-            cuerda = (d.get("pata", {}).get("cuerda", PATA_CUERDA) if delante
+            # Con cola en V (F13.16 (cola)) las cuatro llevan pata, con el
+            # alto que deja la hélice de empuje a 30 mm del suelo.
+            pata = delante or "cola" in d
+            cuerda = (d.get("pata", {}).get("cuerda", PATA_CUERDA) if pata
                       else d["deriva"]["cuerda"])
-            perfil = _perfil_pata(d) if delante else PERFIL_ALETA
-            return _lado(_gondola_con_aleta(kit, d, x, cuerda, d["deriva"]["alto"], perfil),
-                         lado)
+            perfil = _perfil_pata(d) if pata else PERFIL_ALETA
+            alto = d["pata"]["alto"] if "alto" in d.get("pata", {}) else d["deriva"]["alto"]
+            return _lado(_gondola_con_aleta(kit, d, x, cuerda, alto, perfil), lado)
         return _lado(_gondola(kit, d, x), lado)
     if partes[0] == "pilon":
         return _lado(_pilon(kit, d), lado)

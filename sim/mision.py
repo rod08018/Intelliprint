@@ -131,20 +131,27 @@ def conectar(conexion="udpin:0.0.0.0:14550"):
     return Vuelo(mavutil.mavlink_connection(conexion, source_system=255))
 
 
-def volar(v):
+def volar(v, rumbo=0.0):
     """Espera a PX4, sube la misión, arma y vuelve cuando aterriza o se estrella.
 
-    `v` viene de fuera para que, si falla a medias, lo grabado no se pierda."""
+    `v` viene de fuera para que, si falla a medias, lo grabado no se pierda.
+    `rumbo` gira la misión entera (grados desde el norte, a derechas): es hacia
+    donde sale el primer tramo, el de la transición."""
     assert v.m.wait_heartbeat(timeout=180), "PX4 no arrancó"
     v.esperar(lambda e: e["lat"] is not None and e["lat"] != 0, 120, "posición")
     casa = (v.estado["lat"], v.estado["lon"])
     v.casa = casa
+    c, s_ = math.cos(math.radians(rumbo)), math.sin(math.radians(rumbo))
+
+    def p(norte, este):
+        return punto(casa, norte * c - este * s_, norte * s_ + este * c)
+
     v.mision([
-        (M.MAV_CMD_NAV_VTOL_TAKEOFF, punto(casa, 300, 0), DESPEGUE),
-        (M.MAV_CMD_NAV_WAYPOINT, punto(casa, 800, 0), ALTURA),
-        (M.MAV_CMD_NAV_WAYPOINT, punto(casa, 800, 600), ALTURA),
-        (M.MAV_CMD_NAV_WAYPOINT, punto(casa, 0, 600), ALTURA),
-        (M.MAV_CMD_NAV_WAYPOINT, punto(casa, 0, 300), ALTURA),
+        (M.MAV_CMD_NAV_VTOL_TAKEOFF, p(300, 0), DESPEGUE),
+        (M.MAV_CMD_NAV_WAYPOINT, p(800, 0), ALTURA),
+        (M.MAV_CMD_NAV_WAYPOINT, p(800, 600), ALTURA),
+        (M.MAV_CMD_NAV_WAYPOINT, p(0, 600), ALTURA),
+        (M.MAV_CMD_NAV_WAYPOINT, p(0, 300), ALTURA),
         (M.MAV_CMD_NAV_VTOL_LAND, casa, 0),
     ])
     # Modo misión (PX4: AUTO = 4, MISSION = 4) y armar, hasta que los

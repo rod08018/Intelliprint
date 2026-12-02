@@ -104,3 +104,32 @@ def test_el_manguito_sale_del_tubo_de_12_que_se_vende(r):
     manguito (lo que mide uno), de uno."""
     if "manguito Ø12" in r["tubos_mm"]:
         assert r["tubos_mm"]["manguito Ø12"] <= 500
+
+
+def test_con_cola_e_insertos_la_lista_trae_lo_suyo(r):
+    """F13.16 (cola) y F13.17 (insertos), el 2026-12-01: «usemos la cola en v
+    invertida» e «incluyelos en donde tenga sentido». La cola son dos servos
+    más (seis, y el MG90D viene de 4 en 4) y dos trozos de viga de Ø16 que no
+    salen del sobrante de las otras dos (1000 − 749 = 251 < 368); los
+    insertos se meten con el soldador y el tornillo que rosca en latón y
+    vibra, con fijatornillos."""
+    d = r["diseno"]
+    textos = " ".join(c["que"] for c in r["compras"])
+    if d.get("insertos"):
+        assert "inserto" in textos.lower()
+        assert "fijatornillos" in textos.lower()
+    if d.get("cola"):
+        servos = next(c for c in r["compras"] if "MG90D" in c["que"])
+        assert 4 * servos["cantidad"] >= 6
+        vigas = next(c for c in r["compras"] if "16 × 12" in c["que"])
+        # Cada trozo, de un tubo de 1 m: a lo sumo dos trozos de cola por tubo.
+        largos = sorted((v for k, v in r["tubos_mm"].items() if "Ø16" in k), reverse=True)
+        tubos = []
+        for largo in largos * 2:                  # izquierda y derecha
+            for i, libre in enumerate(tubos):
+                if libre >= largo:
+                    tubos[i] -= largo
+                    break
+            else:
+                tubos.append(1000 - largo)
+        assert vigas["cantidad"] >= len(tubos), (largos, vigas)

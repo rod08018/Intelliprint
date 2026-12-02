@@ -62,11 +62,35 @@ def _deriva(r):
     return (*(c / 1000 for c in de["cuerda"]), de["alto"] / 1000)
 
 
+def _forma(r):
+    """Lo que `D.avion` necesita de la cola o de las derivas, en m. Con cola
+    en V invertida (F13.16 (cola), 2026-12-01) no hay derivas."""
+    c = r["diseno"].get("cola")
+    if c is None:
+        return {"deriva": _deriva(r)}
+    return {"cola": {"x": c["x"] / 1000, "cuerda": c["cuerda"] / 1000, "alto": c["alto"] / 1000,
+                     "incidencia": c["incidencia"]}}
+
+
+def _con_timones(aeronave, r, sim, anti):
+    """La cola con sus dos timones desviados (grados, positivo = borde de
+    salida hacia el lado de abajo de cada panel). Como los elevones: el
+    derecho es (sim + anti) / 2 y el izquierdo (sim − anti) / 2."""
+    c = _forma(r)["cola"]
+    bisagra = r["diseno"]["cola"]["timon"]
+    cs = [asb.ControlSurface(name="timon-s", symmetric=True, deflection=sim, hinge_point=bisagra),
+          asb.ControlSurface(name="timon-a", symmetric=False, deflection=anti, hinge_point=bisagra)]
+    cola = D._ala_cola(c)
+    cola.xsecs[0].control_surfaces = cs
+    aeronave.wings = [w if w.name != "cola" else cola for w in aeronave.wings]
+    return aeronave
+
+
 def avion(r, desvio=None):
     """El avión de AeroSandbox con los elevones partidos. `desvio`: (cuál,
     simétrico, antisimétrico) en grados, con cuál "interior" o "exterior"."""
     eq = r["equilibrio"]
-    aeronave, _ = D.avion(eq["torsion_punta_grados"], eq["cg_x_m"], _deriva(r))
+    aeronave, _ = D.avion(eq["torsion_punta_grados"], eq["cg_x_m"], **_forma(r))
     est = [tuple(e) for e in r["estaciones"]]
     grupos = r["diseno"]["elevones"]
     tramos = []   # los y donde empieza y acaba cada elevón, de los tramos del kit
@@ -137,7 +161,7 @@ def sin_mandos(r):
     4,3° pasaba de −0,002 a +0,019 (equilibraba a 6,75° y no a 4,3, con o sin
     mandos). Los mandos van como diferencias, y ahí ese desfase se anula."""
     eq = r["equilibrio"]
-    aeronave, _ = D.avion(eq["torsion_punta_grados"], eq["cg_x_m"], _deriva(r))
+    aeronave, _ = D.avion(eq["torsion_punta_grados"], eq["cg_x_m"], **_forma(r))
     cg = eq["con_carga"]["cg_mm"]
     aeronave.xyz_ref = [cg[0] / 1000, 0.0, cg[2] / 1000]
     return aeronave
@@ -159,6 +183,14 @@ def coeficientes(r):
     # Las hélices paradas, sus motores y las vigas: AeroSandbox no los ve.
     cd0 += D.CDA_ROTORES_M2 / s
     alfa = r["crucero"]["alfa_grados"]
+    # La recta y la pérdida, a la vez: que el CL del plugin en crucero sea el
+    # de AeroSandbox y su máximo el del dimensionado. Con cola (2026-12-01)
+    # la recta de 0 a 8° pasaba por 0,58 en crucero, no por 0,594, y la
+    # sigmoide quitaba otro tanto: 0,553, un 7 % menos de lo que sostiene.
+    cl_crucero = _n(correr(base, alfa).run()["CL"])
+    for _ in range(12):
+        perdida = perdida_del_plugin(cl0, cla, r["supuestos"]["clmax"])
+        cl0 += cl_crucero - cl_del_plugin(math.radians(alfa), cl0, cla, perdida)
     est = correr(base, alfa).run_with_stability_derivatives(alpha=True, beta=True, p=True,
                                                             q=True, r=True)
     co = {
@@ -192,6 +224,14 @@ def coeficientes(r):
         sim, anti = delta(1, 0), delta(0, 1)
         for lado, signo in (("d", 1), ("i", -1)):
             mandos[f"{cual}-{lado}"] = {nombres[c]: (sim[c] + signo * anti[c]) / 2 for c in nombres}
+    if "cola" in r["diseno"]:
+        def delta_cola(sim, anti):
+            mas = correr(_con_timones(sin_mandos(r), r, sim * DELTA, anti * DELTA), alfa).run()
+            menos = correr(_con_timones(sin_mandos(r), r, -sim * DELTA, -anti * DELTA), alfa).run()
+            return {c: (_n(mas[c]) - _n(menos[c])) / (2 * DELTA) for c in nombres}
+        sim, anti = delta_cola(1, 0), delta_cola(0, 1)
+        for lado, signo in (("d", 1), ("i", -1)):
+            mandos[f"cola-{lado}"] = {nombres[c]: (sim[c] + signo * anti[c]) / 2 for c in nombres}
     co["mandos_por_grado_borde_abajo"] = mandos
     co["crucero"] = {"alfa_grados": alfa, "CL": _n(correr(base, alfa).run()["CL"]),
                      "velocidad_m_s": D.V_CRUCERO}

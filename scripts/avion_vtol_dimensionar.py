@@ -27,6 +27,13 @@ hora de vuelo. Vuela a 1 500 m (la Ciudad de Guatemala): el aire pesa un 13 %
 menos que al nivel del mar, y se dimensiona con ese aire. Imprime en una
 CORE One L+ (300 × 300 × 330): menos piezas, más grandes.
 
+Y el 2026-12-01 deja de ser un ala volante: **cola en V invertida** entre las
+vigas (F13.16 (cola)). Él: «hagámoslo por estabilidad, que es importante
+durante el vuelo, más si hay viento donde voy a hacer pruebas». Antes se le
+contó la cuenta: con cola vuela de 59 a 61 min y no 62, y la estabilidad de
+guiñada se duplica. Con cola el ala no tiene que equilibrarse sola: menos
+torsión, y la equilibra la incidencia de la cola.
+
 Lo escribió el asistente a mano: no es nota del sistema. Las masas por kilo
 de empuje, los rendimientos y la densidad del LW-PLA son estimaciones del
 asistente y van en el informe; la aerodinámica es la de AeroSandbox
@@ -74,6 +81,8 @@ HELICE_VTOL_KG = 0.020                    # 15 × 5,5 de carbono, su anuncio
 # 9045 tripala (unos 10 g: Amazon no la pesa).
 EMPUJE_KG = 0.19
 EMPUJE_SOBRE_PESO_MINIMO = 1.5   # criterio del asistente: margen para una ráfaga
+# Con cola en V invertida (F13.16 (cola)); sin ella, el ala volante de antes.
+COLA = True
 # Lo que hay que comprar, con su anuncio. La controladora no: él ya tiene una
 # Pixhawk 1 (un clon, «px4pilot»).
 COMPRAS = [
@@ -95,9 +104,14 @@ COMPRAS = [
     ("Extensiones de servo de 30 cm, 10 piezas", 1, "https://www.amazon.com/dp/B01LA9YDEI"),
     ("GPS M8N con brújula (JeeFly)", 1, "https://www.amazon.com/dp/B0FLV6RTY1"),
     ("Sensor de velocidad (pitot digital)", 1, "https://www.amazon.com/dp/B01J7NCML0"),
-    ("Servo MG90D digital, engranes de metal, 4 piezas (elevones)", 1,
+    # Con la cola en V invertida (F13.16 (cola)), seis: dos paquetes.
+    ("Servo MG90D digital, engranes de metal, 4 piezas (4 elevones y 2 timones de la cola)",
+     2 if COLA else 1,
      "https://www.amazon.com/dp/B0D5YBL2JX"),
-    ("Tubo de carbono 16 × 12 × 1000 mm (vigas de los rotores)", 2,
+    # Con cola, cada viga se parte en la góndola trasera (749 + 368 mm): los
+    # dos trozos de la cola no salen del sobrante (251) y van de un tercero.
+    ("Tubo de carbono 16 × 12 × 1000 mm (vigas de los rotores y, partidas, de la cola)",
+     3 if COLA else 2,
      "https://www.amazon.com/dp/B09Q7Y1ZWJ"),
     ("Tubo de carbono 10 × 8 × 1000 mm (larguero delantero, uno por ala)", 2,
      "https://www.amazon.com/dp/B09QLFGBN3"),
@@ -110,10 +124,10 @@ COMPRAS = [
     # el 2026-11-19; ninguno dice su peso, por eso van en HERRAJES_KG.
     ("Tubos de carbono 12 × 10 × 500 mm, paquete de 4 (ARRIS; los manguitos de las alas "
      "desmontables, uno por tubo)", 1, "https://www.amazon.com/dp/B08ZSTPHVS"),
-    ("Bisagras de papel para CA de 20 × 15 mm, 20 piezas (tres por elevón)", 1,
+    ("Bisagras de papel para CA de 20 × 15 mm, 20 piezas (tres por elevón y por timón)", 1,
      "https://www.amazon.com/dp/B0DY7ZQG1D"),
     ("Varillas Z de 1,5 × 450 mm con cuernos de nailon de 21 × 10 y topes, 10 juegos "
-     "(un cuerno y una varilla por elevón)", 1, "https://www.amazon.com/dp/B0BHYRRBHP"),
+     "(un cuerno y una varilla por elevón y por timón)", 1, "https://www.amazon.com/dp/B0BHYRRBHP"),
     ("Tornillos M2 autorroscantes, surtido (los cuernos de los elevones)", 1,
      "https://www.amazon.com/dp/B0CY986CCR"),
     ("Tornillos M3 de cabeza Allen de 6 a 30 mm con tuercas, inox 304, 720 piezas "
@@ -124,6 +138,19 @@ COMPRAS = [
      "https://www.amazon.com/dp/B0DSCCB7G5"),
     ("Jeringa de epoxi J-B Weld de 25 ml (los manguitos al cuerpo central)", 1,
      "https://www.amazon.com/dp/B072V321DX"),
+    # F13.17 (insertos), él el 2026-12-01: «incluyelos en donde tenga sentido».
+    # Diez: dos por pilón, uno por góndola y dos en la panza. Sin anuncio
+    # mirado todavía: la búsqueda, y el agujero (Ø4,0) es para los de 5,7 mm.
+    ("Insertos de latón M3 × 5,7 para meter con el soldador (Ø exterior 4,6), "
+     "100 piezas", 1, "https://www.amazon.com/s?k=heat+set+insert+M3+5.7mm+brass"),
+    ("Fijatornillos azul (Loctite 243) para los M3 que roscan en los insertos y vibran", 1,
+     "https://www.amazon.com/s?k=loctite+243+threadlocker"),
+    # Los dos de la panza cruzan el fuselaje de lado a lado y roscan en el
+    # inserto de la izquierda: el fuselaje mide ahí 95,6 y 119,2 mm (en la
+    # malla, 2026-12-01); con 3 mm en el inserto y sin asomar, 95 y 120 (este
+    # asoma 0,8 mm sin arandela).
+    ("Tornillos M3 × 95 y M3 × 120 de cabeza Allen, uno de cada (la panza)", 1,
+     "https://www.amazon.com/s?k=M3+x+120mm+socket+head+screw"),
 ]
 
 # --- Supuestos del asistente (no medidos) ------------------------------------
@@ -162,6 +189,9 @@ LARGUEROS_KG, VIGAS_KG = (0.062, 0.036), 0.272
 # 12 bisagras de chapa, 4 cuernos, 4 varillas de mando y la tornillería, unos
 # 30 g (estimación del asistente: los anuncios no los pesan todos).
 MANGUITOS_KG, HERRAJES_KG = 0.055, 0.030
+# Los insertos (diez de ~0,5 g) y los dos M3 largos de la panza (~5 g cada
+# uno): estimación del asistente.
+HERRAJES_KG += 0.015
 CARBONO_KG = sum(LARGUEROS_KG) + VIGAS_KG + MANGUITOS_KG + HERRAJES_KG
 
 # --- Lo de dentro (mm): cajas que ocupan sitio -----------------------------------
@@ -244,6 +274,41 @@ X_DERIVA = 0.66
 HUECO_SUELO = 0.03
 ALTO_DERIVA = round(Z_VIGA - (Z_FUSELAJE - HELICE_EMPUJE_PULG * 0.0254 / 2 - HUECO_SUELO), 3)
 DERIVA = (*CUERDAS_DERIVA, ALTO_DERIVA)
+
+# --- La cola en V invertida (F13.16 (cola)) -----------------------------------
+# Una Λ: de la punta de cada viga sube hacia el centro y se junta arriba. Va
+# detrás del disco de los rotores traseros: la cara de la cola cruza la altura
+# del disco a unos 65 mm de la viga, y delante lo cortaría. Así las vigas
+# pasan del metro del tubo y se alargan con un tramo empalmado bajo la góndola
+# trasera (`avion.extremos_viga`). **Supuestos del asistente**, los de la
+# cuenta que se le enseñó: la V a 40° (lo típico, de 30 a 45), un volumen de
+# cola horizontal de 0,35 (de 0,3 a 0,5 en aviones pequeños), un margen
+# estático del 10 % (el ala volante iba al 7 %: con cola, algo más de
+# margen aguanta mejor una ráfaga) y −2° en la punta, para que el ala entre
+# en pérdida por la raíz. El perfil de la cola, simétrico y del 12 %: con
+# 142 mm de cuerda da 17 de grueso, donde cabe el servo (13).
+COLA_GAMMA_GRADOS = 40.0
+COLA_VH = 0.35
+COLA_HUECO = 0.02
+COLA_PERFIL = "naca0012"
+COLA_TIMON = 0.65              # la bisagra del timón-profundidad, en fracción de cuerda
+MARGEN_COLA = 0.10
+TORSION_COLA = -2.0
+# Un servo por lado de la Λ, el mismo MG90D, dentro del panel y a un 35 % de
+# su largo desde la viga: su cable baja por dentro de la viga (12 mm libres).
+SERVOS_COLA_KG = 2 * 0.0135
+SERVO_COLA_F = 0.35
+# Lo de la cola que no se imprime: bisagras, dos cuernos, dos varillas y la
+# tornillería, unos 15 g (estimación del asistente, como HERRAJES_KG); y los
+# empalmes de las vigas, que pasan del metro del tubo: un manguito de 12 × 10
+# de 150 mm dentro de cada una (55 g el metro).
+HERRAJES_COLA_KG = 0.015
+EMPALME_VIGA_M = 0.15
+TUBO_VIGA_KG_M = 0.136
+# Las patas de atrás, sin deriva: las de delante, con el alto que deja la
+# hélice de empuje a 30 mm del suelo (antes las derivas crecían a 262 mm para
+# dar la guiñada; ahora la da la cola).
+ALTO_PATA = ALTO_DERIVA
 # El fuselaje: (x, ancho, alto, z del centro). En el centro de gravedad se
 # ahonda hacia abajo: arriba, bajo los largueros, la batería; debajo, la
 # carga. Las dos tienen que ir ahí (él, el 2026-11-16: «la batería debe
@@ -259,9 +324,15 @@ DERIVA = (*CUERDAS_DERIVA, ALTO_DERIVA)
 # El 2026-11-18, con la LiPo de 10 Ah (164 × 70 × 50 con su espuma) y la carga
 # de 300 g (120 × 60 × 40), el fuselaje es más corto y más estrecho: de 0,94 m
 # a 0,76 y de 160 mm de ancho a 130.
+#
+# El 2026-12-01, con la cola en V, el centro de gravedad se va unos 80 mm
+# atrás (de 288 a ~371): la carga, de 120 mm y centrada en él, llegaba a 431
+# y la parte honda acababa en 380 (su esquina de abajo quedaba 16 mm fuera).
+# La parte honda llega a 440 y el estrechamiento baja a 38°, no a 47°: lo
+# que pasa de 45° pide soportes.
 FUSELAJE = ((-0.15, 0.02, 0.02, -0.02), (-0.08, 0.09, 0.08, -0.02), (0.02, 0.12, 0.11, -0.03),
-            (0.17, 0.13, 0.16, -0.05), (0.22, 0.13, 0.17, -0.055), (0.38, 0.13, 0.17, -0.055),
-            (0.53, 0.08, 0.07, -0.02),
+            (0.17, 0.13, 0.16, -0.05), (0.22, 0.13, 0.17, -0.055), (0.44, 0.13, 0.17, -0.055),
+            (0.55, 0.08, 0.07, -0.02),
             (0.61, 0.04, 0.04, -0.02))
 
 
@@ -284,9 +355,33 @@ def estaciones(torsion_punta):
              0.045 + sube * math.tan(math.radians(40)), 0.11, torsion_punta, "mh60")]
 
 
-def avion(torsion_punta, x_cg=0.0, deriva=DERIVA):
+def cola_de(x_cg, ala, x_detras):
+    """La Λ (m y grados): {x del borde de ataque, cuerda, alto sobre la viga,
+    incidencia}. Empieza detrás del disco del rotor trasero; la cuerda sale
+    del volumen de cola horizontal, con la proyección de una V (S·cos²Γ), y
+    el brazo hasta su cuarto de cuerda depende de ella: unas vueltas."""
+    x = x_detras + HELICE_VTOL_PULG * 0.0254 / 2 + COLA_HUECO
+    gamma = math.radians(COLA_GAMMA_GRADOS)
+    largo = Y_VIGA / math.cos(gamma)
+    c = 0.15
+    for _ in range(6):
+        brazo = x + c / 4 - x_cg
+        s_h = COLA_VH * ala.area() * ala.mean_aerodynamic_chord() / brazo
+        c = s_h / math.cos(gamma) ** 2 / (2 * largo)
+    return {"x": x, "cuerda": c, "alto": Y_VIGA * math.tan(gamma), "incidencia": 0.0}
+
+
+def _ala_cola(cola):
+    """La cola de AeroSandbox: de la cima (y = 0) baja a la punta de la viga."""
+    return asb.Wing(name="cola", symmetric=True, xsecs=[
+        asb.WingXSec(xyz_le=[cola["x"], 0, Z_VIGA + cola["alto"]], chord=cola["cuerda"],
+                     twist=cola["incidencia"], airfoil=asb.Airfoil(COLA_PERFIL)),
+        asb.WingXSec(xyz_le=[cola["x"], Y_VIGA, Z_VIGA], chord=cola["cuerda"],
+                     twist=cola["incidencia"], airfoil=asb.Airfoil(COLA_PERFIL))])
+
+
+def avion(torsion_punta, x_cg=0.0, deriva=DERIVA, cola=None):
     est = estaciones(torsion_punta)
-    c0, c1, alto = deriva
     ala = asb.Wing(name="ala", symmetric=True, xsecs=[
         asb.WingXSec(xyz_le=[x, y, z], chord=c, twist=t, airfoil=asb.Airfoil(p))
         for y, x, z, c, t, p in est])
@@ -295,6 +390,12 @@ def avion(torsion_punta, x_cg=0.0, deriva=DERIVA):
     fuselaje = asb.Fuselage(name="fuselaje", xsecs=[
         asb.FuselageXSec(xyz_c=[xs, 0, zc], width=w, height=h, shape=2)
         for xs, w, h, zc in FUSELAJE])
+    if cola is not None:
+        # Con cola no hay derivas: las góndolas de atrás llevan patas, que
+        # como las de delante no se cuentan en la aerodinámica.
+        return asb.Airplane(name="VTOL", xyz_ref=[x_cg, 0, 0], wings=[ala, _ala_cola(cola)],
+                            fuselages=[fuselaje]), ala
+    c0, c1, alto = deriva
     # Sin las aletas de las puntas el ala volante quedaba inestable de guiñada
     # (Cn_beta -0,005): dos derivas bajo la cola de las vigas, que además son
     # las patas traseras al posarse. Abajo, para no tocar las hélices.
@@ -361,6 +462,86 @@ def derivas_que_estabilizan(peso):
         if eq["Cn_beta"] >= CN_BETA_MINIMO:
             return deriva
     raise SystemExit(f"ni con derivas de {deriva[2]:.2f} m llega a Cn_beta {CN_BETA_MINIMO:.3f}")
+
+
+def equilibrado_con_cola(peso, x_detras, x_cg=0.37):
+    """Con cola, el ala lleva la torsión fija (TORSION_COLA) y equilibra la
+    incidencia de la cola: Cm = 0 en el centro de gravedad, con el margen
+    MARGEN_COLA. El centro de gravedad mueve la cola (su brazo da la cuerda)
+    y la cola mueve el punto neutro: unas vueltas."""
+    torsion = TORSION_COLA
+    _, ala = avion(torsion)
+    mac = ala.mean_aerodynamic_chord()
+
+    def prueba(cola, inc):
+        c = dict(cola, incidencia=inc)
+        aeronave, _ = avion(torsion, cola=c)
+        alfa = alfa_que_sustenta(aeronave, peso)
+        est = asb.AeroBuildup(airplane=aeronave, op_point=asb.OperatingPoint(
+            atmosphere=ATMOSFERA, velocity=V_CRUCERO, alpha=alfa)).run_with_stability_derivatives()
+        x_np = _num(est["x_np"])
+        aeronave, _ = avion(torsion, x_np - MARGEN_COLA * mac, cola=c)
+        return {"torsion": torsion, "alfa": alfa, "x_np": x_np,
+                "x_cg": x_np - MARGEN_COLA * mac, "Cm": aero(aeronave, alfa)["Cm"],
+                "Cm_alfa": _num(est["Cma"]), "cola": c}
+
+    for _ in range(4):
+        cola = cola_de(x_cg, ala, x_detras)
+        # La de la comparación salía de −0,8° a −1,0°: con ±3° alrededor de
+        # −1° y 12 pasos, a 0,0015° de la buena.
+        lo, hi = -4.0, 2.0
+        for _ in range(12):
+            m = (lo + hi) / 2
+            # Más incidencia en la cola, más sustentación detrás: morro abajo.
+            lo, hi = (m, hi) if prueba(cola, m)["Cm"] > 0 else (lo, m)
+        eq = prueba(cola, (lo + hi) / 2)
+        movido = abs(eq["x_cg"] - x_cg)
+        x_cg = eq["x_cg"]
+        if movido < 0.002:
+            break
+    aeronave, _ = avion(torsion, eq["x_cg"], cola=eq["cola"])
+    est = asb.AeroBuildup(airplane=aeronave, op_point=asb.OperatingPoint(
+        atmosphere=ATMOSFERA, velocity=V_CRUCERO, alpha=eq["alfa"])).run_with_stability_derivatives()
+    eq["Cn_beta"] = _num(est["Cnb"])
+    # Cm_alfa respecto al CG (el de arriba es respecto al morro).
+    eq["Cm_alfa"] = _num(est["Cma"])
+    return eq
+
+
+def _cola_pesada(medido):
+    return bool(medido) and any(k.startswith("cola") for k in medido.get("piezas", {}))
+
+
+def cola_impresa_kg(cola, medido):
+    """(kg de la cola, kg que cambian las góndolas traseras) que hay que sumar
+    a lo impreso mientras no se haya pesado una versión con cola: su piel, a
+    lo que pesa el m² del ala de LW-PLA pesada en sus STL, y lo que pierde
+    cada góndola trasera al cambiar la deriva por una pata como la de delante
+    (negativo). Con la cola ya pesada, nada: está en lo medido."""
+    if _cola_pesada(medido):
+        return 0.0, 0.0
+    largo = Y_VIGA / math.cos(math.radians(COLA_GAMMA_GRADOS))
+    s_cola = 2 * largo * cola["cuerda"]
+    if medido:
+        av, _ = avion(TORSION_COLA)
+        lwpla = sum(v for k, v in medido["por_tipo_kg"].items() if "LW-PLA" in k)
+        kg_m2 = lwpla / av.wings[0].area(type="wetted")
+    else:
+        kg_m2 = PIEL_MM / 10 * LWPLA_G_CM3 * NERVIOS * 10     # g/cm² → kg/m²
+    p = (medido or {}).get("piezas", {})
+    patas = 0.0
+    if "gondola-d-detras" in p and "gondola-d-delante" in p:
+        patas = -2 * (p["gondola-d-detras"]["masa_kg"] - p["gondola-d-delante"]["masa_kg"])
+    return kg_m2 * 2 * s_cola, patas
+
+
+def carbono_cola_kg(cola, x_detras):
+    """Lo que alargar las vigas hasta el borde de salida de la cola añade al
+    tubo que ya se contaba (de la pata a la deriva), con sus empalmes, y los
+    herrajes de los timones."""
+    hoy = x_detras + CUERDAS_DERIVA[0] / 2
+    alargue = max(0.0, cola["x"] + cola["cuerda"] - hoy)
+    return 2 * alargue * TUBO_VIGA_KG_M + 2 * EMPALME_VIGA_M * 0.055 + HERRAJES_COLA_KG
 
 
 def rotores(x_cg, ala, alto_deriva=ALTO_DERIVA):
@@ -441,10 +622,32 @@ def dentro(r):
     ro = r["rotores"]
     xd, xt, yv = ro["x_delante"] * 1000, ro["x_detras"] * 1000, ro["y_viga"] * 1000
     z_motor = Z_VIGA * 1000 + 30
-    ci = r["_centroide_impreso_m"]
+    ci = [ci * 1000 for ci in r["_centroide_impreso_m"]]
+    # Mientras no se pese una versión con cola, lo impreso pesado lleva las
+    # derivas: lo que pierden las góndolas traseras sale de donde estaban.
+    patas = m.get("patas", 0.0)
+    m_impreso = m["impreso"] + patas
+    ci = [(m["impreso"] * ci[0] - patas * xt) / m_impreso, ci[1]]
     cosas = [{"id": "impreso", "nombre": "lo impreso (alas de LW-PLA, el resto de PETG)",
-              "masa_kg": m["impreso"],
-              "en": [ci[0] * 1000, 0, ci[1] * 1000]}]
+              "masa_kg": m_impreso, "en": [ci[0], 0, ci[1]]}]
+    cola = r.get("_cola_m")
+    if cola:
+        cx, cc, ca = cola["x"] * 1000, cola["cuerda"] * 1000, cola["alto"] * 1000
+        zv = Z_VIGA * 1000
+        if m.get("cola"):
+            cosas.append({"id": "cola", "nombre": "cola en V (estimada hasta pesarla)",
+                          "masa_kg": m["cola"], "en": [cx + 0.45 * cc, 0, zv + ca / 2]})
+        fin_hoy = xt + CUERDAS_DERIVA[0] * 500
+        cosas.append({"id": "carbono-cola", "nombre": "vigas alargadas, empalmes y herrajes "
+                      "de los timones", "masa_kg": m["carbono_cola"],
+                      "en": [(fin_hoy + cx + cc) / 2, 0, zv]})
+        for lado, s in (("d", 1), ("i", -1)):
+            # Sin caja: el panel de la cola va inclinado 40° y el kit le hace
+            # su hueco (`avion._cola`); aquí solo cuenta su peso.
+            cosas.append({"id": f"servo-cola-{lado}", "nombre": "servo del timón de la cola",
+                          "masa_kg": SERVOS_COLA_KG / 2,
+                          "en": [cx + 0.4 * cc, s * yv * (1 - SERVO_COLA_F),
+                                 zv + ca * SERVO_COLA_F]})
     for (f, mk), nombre in zip(zip((0.25, 0.6), LARGUEROS_KG), ("Ø10", "Ø6")):
         x, z = ala(ENVERGADURA * 250, f)   # de y = -20 a casi la punta: su mitad
         cosas.append({"id": f"larguero-{nombre}", "nombre": f"largueros {nombre}", "masa_kg": mk,
@@ -511,28 +714,65 @@ def dimensionar():
     bateria = BATERIA["kg"]
     sustentacion = 4 * (MOTOR_VTOL["kg"] + VARIADOR_KG + HELICE_VTOL_KG)
     empuje = EMPUJE_KG
-    masa = impreso + AVIONICA_KG + SERVOS_KG + CARBONO_KG + CARGA_KG + bateria + sustentacion + empuje
+    servos = SERVOS_KG + (SERVOS_COLA_KG if COLA else 0.0)
+
+    def masa_con(cola=None, x_detras=None):
+        extra = 0.0
+        if cola is not None:
+            extra = sum(cola_impresa_kg(cola, medido)) + carbono_cola_kg(cola, x_detras)
+        return (impreso + AVIONICA_KG + servos + CARBONO_KG + CARGA_KG + bateria + sustentacion
+                + empuje + extra)
+
+    if COLA:
+        # La primera vuelta, con una cola supuesta para su peso; la segunda,
+        # con la que salió.
+        _, ala = avion(TORSION_COLA)
+        x_detras = 0.80
+        cola = cola_de(0.37, ala, x_detras)
+        for _ in range(2):
+            masa = masa_con(cola, x_detras)
+            peso = masa * G
+            x_cg = 0.37
+            for _ in range(4):
+                eq = equilibrado_con_cola(peso, x_detras, x_cg)
+                x_cg = eq["x_cg"]
+                _, ala = avion(eq["torsion"], eq["x_cg"], cola=eq["cola"])
+                nuevo = rotores(eq["x_cg"], ala, ALTO_PATA)["x_detras"]
+                movido = abs(nuevo - x_detras)
+                x_detras = nuevo
+                if movido < 0.003:
+                    break
+            cola = eq["cola"]
+        masa = masa_con(cola, x_detras)
+        peso = masa * G
+        deriva = None
+        cola_kg, patas_kg = cola_impresa_kg(cola, medido)
+        carbono_cola = carbono_cola_kg(cola, x_detras)
+    else:
+        cola_kg = patas_kg = carbono_cola = 0.0
+        masa = masa_con()
+        peso = masa * G
     # A 1 500 m una hélice empuja lo que su aire pesa: un 13 % menos.
     empuje_sobre_peso = 4 * MOTOR_VTOL["empuje_max_kg"] * RHO / 1.225 / masa
     if empuje_sobre_peso < EMPUJE_SOBRE_PESO_MINIMO:
         raise SystemExit(f"los cuatro rotores dan {4 * MOTOR_VTOL['empuje_max_kg']:g} kg y el "
                          f"avión pesa {masa:.2f}: {empuje_sobre_peso:.2f} veces su peso, menos "
                          f"de {EMPUJE_SOBRE_PESO_MINIMO}")
-    peso = masa * G
-    # La deriva cuelga de la góndola de atrás, centrada en su motor; el motor
-    # va donde lo pone el centro de gravedad, que la deriva mueve un poco.
-    global X_DERIVA
-    deriva = derivas_que_estabilizan(peso)
-    eq = equilibrado(peso, deriva=deriva)
-    for _ in range(3):
-        _, ala = avion(eq["torsion"], eq["x_cg"], deriva)
-        x_deriva = rotores(eq["x_cg"], ala, deriva[2])["x_detras"] - CUERDAS_DERIVA[0] / 2
-        if abs(x_deriva - X_DERIVA) < 0.003:
-            break
-        X_DERIVA = x_deriva
+    if not COLA:
+        # La deriva cuelga de la góndola de atrás, centrada en su motor; el
+        # motor va donde lo pone el centro de gravedad, que la deriva mueve un poco.
+        global X_DERIVA
         deriva = derivas_que_estabilizan(peso)
         eq = equilibrado(peso, deriva=deriva)
-    aeronave, ala = avion(eq["torsion"], eq["x_cg"], deriva)
+        for _ in range(3):
+            _, ala = avion(eq["torsion"], eq["x_cg"], deriva)
+            x_deriva = rotores(eq["x_cg"], ala, deriva[2])["x_detras"] - CUERDAS_DERIVA[0] / 2
+            if abs(x_deriva - X_DERIVA) < 0.003:
+                break
+            X_DERIVA = x_deriva
+            deriva = derivas_que_estabilizan(peso)
+            eq = equilibrado(peso, deriva=deriva)
+    aeronave, ala = avion(eq["torsion"], eq["x_cg"], deriva, cola=eq.get("cola"))
     a = aero(aeronave, eq["alfa"])
     resistencia = a["D"] + 0.5 * RHO * V_CRUCERO ** 2 * CDA_ROTORES_M2
     p_crucero = resistencia * V_CRUCERO / RENDIMIENTO_CRUCERO
@@ -560,14 +800,21 @@ def dimensionar():
             "4 motores de sustentación, variadores y hélices": round(sustentacion, 3),
             "motor de empuje, variador y hélice": round(empuje, 3),
             "controladora, GPS, pitot, receptor y cables": AVIONICA_KG,
-            "cuatro servos de los elevones": SERVOS_KG,
+            ("seis servos: los cuatro de los elevones y los dos de la cola" if COLA
+             else "cuatro servos de los elevones"): round(servos, 4),
+            **({"cola en V (impresa, estimada hasta pesarla)": round(cola_kg, 3),
+                "góndolas traseras: pata en vez de deriva (estimado)": round(patas_kg, 3),
+                "vigas alargadas hasta la cola, empalmes y herrajes de los timones":
+                    round(carbono_cola, 3)} if COLA else {}),
             "carga útil": CARGA_KG,
             BATERIA["nombre"]: round(bateria, 3),
             "total": round(masa, 3),
         },
         "_deriva_m": deriva,
+        "_cola_m": eq.get("cola"),
         "_masas": {"impreso": impreso, "sustentacion": sustentacion, "empuje": empuje,
-                   "bateria": bateria, "total": masa},
+                   "bateria": bateria, "total": masa, "cola": cola_kg, "patas": patas_kg,
+                   "carbono_cola": carbono_cola},
         "_centroide_impreso_m": ([medido["centro_mm"][0] / 1000, medido["centro_mm"][2] / 1000]
                                  if medido else centroide_impreso(aeronave)),
         "impreso_pesado_en": medido["proyecto"] if medido else None,
@@ -590,9 +837,9 @@ def dimensionar():
         "alcance_km": round(horas * V_CRUCERO * 3.6),
         "perdida_m_s": round(math.sqrt(2 * peso / (RHO * s * clmax)), 1),
         "equilibrio": {"torsion_punta_grados": eq["torsion"], "punto_neutro_x_m": round(eq["x_np"], 4),
-                       "cg_x_m": round(eq["x_cg"], 4), "margen": 0.07, "Cm": round(eq["Cm"], 4),
+                       "cg_x_m": round(eq["x_cg"], 4), "margen": MARGEN_COLA if COLA else 0.07, "Cm": round(eq["Cm"], 4),
                        "Cm_alfa": round(eq["Cm_alfa"], 3), "Cn_beta": round(eq["Cn_beta"], 4)},
-        "rotores": rotores(eq["x_cg"], ala, deriva[2]),
+        "rotores": rotores(eq["x_cg"], ala, ALTO_PATA if COLA else deriva[2]),
         "estaciones": [list(e) for e in estaciones(eq["torsion"])],
         "supuestos": {"rendimiento_crucero": RENDIMIENTO_CRUCERO, "figura_de_merito": FIGURA_MERITO,
                       "empuje_sobre_peso_minimo": EMPUJE_SOBRE_PESO_MINIMO,
@@ -607,7 +854,7 @@ def perfiles():
     """Las coordenadas que dibuja FreeCAD, en fracciones de cuerda, con el
     borde de salida abierto un 0,6 % de la cuerda para poder imprimirlo."""
     salida = {}
-    for de in ("mh60", "mh78", "naca0008", PATA_PERFIL):
+    for de in dict.fromkeys(("mh60", "mh78", "naca0008", PATA_PERFIL, COLA_PERFIL)):
         a = asb.Airfoil(de).repanel(n_points_per_side=24)
         # `set_TE_thickness` de AeroSandbox 4.2 abría el borde al revés y las
         # dos caras se cruzaban (FreeCAD: «lados que se cruzan»). Se abre aquí:
@@ -638,10 +885,19 @@ def diseno_mm(r):
         "largueros": [[0.25, 10], [0.6, 6]],
         # Los elevones, en los tramos con el centro de 500 mm en adelante.
         "elevon": [500, 0.75],
-        "deriva": {"x": round(X_DERIVA * 1000),
-                   "cuerda": [round(c * 1000) for c in r["_deriva_m"][:2]],
-                   "alto": round(r["_deriva_m"][2] * 1000)},
-        "pata": {"cuerda": list(PATA_CUERDA_MM), "perfil": PATA_PERFIL},
+        **({"cola": {"x": round(r["_cola_m"]["x"] * 1000, 1),
+                     "cuerda": round(r["_cola_m"]["cuerda"] * 1000, 1),
+                     "alto": round(r["_cola_m"]["alto"] * 1000, 1),
+                     "incidencia": round(r["_cola_m"]["incidencia"], 2),
+                     "perfil": COLA_PERFIL, "timon": COLA_TIMON, "servo": SERVO_COLA_F}}
+           if r.get("_cola_m") else
+           {"deriva": {"x": round(X_DERIVA * 1000),
+                       "cuerda": [round(c * 1000) for c in r["_deriva_m"][:2]],
+                       "alto": round(r["_deriva_m"][2] * 1000)}}),
+        # Con cola, las cuatro góndolas llevan pata, y la de atrás tiene que
+        # dejar la hélice de empuje a 30 mm del suelo como lo hacía la deriva.
+        "pata": {"cuerda": list(PATA_CUERDA_MM), "perfil": PATA_PERFIL,
+                 **({"alto": round(ALTO_PATA * 1000, 1)} if r.get("_cola_m") else {})},
         # La pata y la deriva van en las góndolas (`avion._gondola_con_aleta`).
         # El motor, el iFlight XING 4214: Ø50 × 33 según las tiendas.
         "rotores": {"y": round(ro["y_viga"] * 1000), "x": [round(ro["x_delante"] * 1000),
@@ -683,6 +939,13 @@ def diseno_mm(r):
         # se atornilla al larguero (F13.12 (pilón)).
         "desmontable": True, "juntas": True, "mandos": {"bisel": 30.0},
         "pilon_atornillado": True,
+        # Insertos de latón M3 donde se aprieta y se suelta un tornillo en
+        # PETG (F13.17 (insertos)); él, el 2026-12-01: «incluyelos en donde
+        # tenga sentido y haz una muesca para que sea fácil meterle los insertos».
+        "insertos": True,
+        # El tubo del pitot por el morro (F13.18 (pitot)). Ø5: **supuesto del
+        # asistente** (el anuncio no se dejó leer el 2026-12-01); que lo mida.
+        "pitot": {"diametro": 5.0},
         "elevones":[list(e) for e in ELEVONES],
         "dentro": r["dentro"],
         "equilibrio": {"punto_neutro_x": round(r["_x_np_m"] * 1000, 1),
@@ -707,7 +970,13 @@ if __name__ == "__main__":
     r["tubos_mm"] = {f"larguero Ø{di}": round(math.dist(*kit_avion.extremos_larguero(d, f, di)), 1)
                      for f, di in d["largueros"]}
     ro = d["rotores"]
-    r["tubos_mm"][f"viga Ø{ro['viga']}"] = round(kit_avion.extremos_viga(d)[1] - kit_avion.extremos_viga(d)[0], 1)
+    x0, x1 = kit_avion.extremos_viga(d)
+    xe = kit_avion.empalme_viga(d)
+    r["tubos_mm"][f"viga Ø{ro['viga']}"] = round((xe or x1) - x0, 1)
+    if xe is not None:
+        # Con cola, cada viga en dos trozos con un manguito dentro (F13.16 (cola)).
+        r["tubos_mm"][f"viga Ø{ro['viga']} de la cola"] = round(x1 - xe, 1)
+        r["tubos_mm"]["empalme Ø12"] = kit_avion.EMPALME_VIGA
     # La varilla maciza de Ø2: los dos elevones exteriores y, desde el
     # 2026-11-16, las guías del cuerpo central.
     r["tubos_mm"]["varilla Ø2"] = round(kit_avion.largo_varilla(d), 1)

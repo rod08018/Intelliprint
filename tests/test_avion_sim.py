@@ -167,7 +167,84 @@ def test_un_elevon_positivo_sube_el_borde_de_salida(modelo):
 
 def test_hay_cuatro_servos_dos_por_lado():
     lados = {b["servo"]: b["lado"] for b in G.Modelo(R, AERO, IMPRESO).bisagras}
-    assert lados == {"servo_0": "i", "servo_1": "d", "servo_2": "i", "servo_3": "d"}
+    esperado = {"servo_0": "i", "servo_1": "d", "servo_2": "i", "servo_3": "d"}
+    if "cola" in R["diseno"]:
+        # Y los dos timones de la cola en V invertida (F13.16 (cola)).
+        esperado.update({"servo_4": "i", "servo_5": "d"})
+    assert lados == esperado
+
+
+def _timones():
+    if "cola" not in R["diseno"]:
+        pytest.skip("sin cola")
+    timones = [b for b in G.Modelo(R, AERO, IMPRESO).bisagras if b["cual"] == "cola"]
+    assert len(timones) == 2, "la cola no tiene sus dos timones en la simulación"
+    return timones
+
+
+def test_cada_timon_gira_sobre_la_bisagra_de_su_panel():
+    """La bisagra va por el panel de abajo de la Λ: de la cima (y = 0, z de la
+    viga más el alto de la cola) a la punta de la viga, a la cuerda del timón.
+    Cuenta a mano con las cotas del diseño, no con las del kit."""
+    c, ro = R["diseno"]["cola"], R["diseno"]["rotores"]
+    from mech_toolkit import avion
+    zv = avion._z_viga(R["diseno"])
+    for b in _timones():
+        s = 1 if b["lado"] == "d" else -1
+        x = c["x"] + c["timon"] * c["cuerda"]
+        cima = np.array(G.a_flu([x, 0, zv + c["alto"]], CG))
+        viga = np.array(G.a_flu([x, s * ro["y"], zv], CG))
+        recta = (viga - cima) / np.linalg.norm(viga - cima)
+        for p in (b["desde"], b["hasta"]):
+            q = np.array(p) - cima
+            assert np.linalg.norm(q - (q @ recta) * recta) < 0.004, b["servo"]
+        assert abs(np.array(b["eje"]) @ recta) == pytest.approx(1, abs=1e-3)
+
+
+def test_los_timones_mezclan_en_px4_como_una_v_invertida():
+    """PX4 v1.17: 13 y 14 son la «A-tail» izquierda y derecha
+    (ActuatorEffectivenessControlSurfaces.hpp), y el par de cada mando sale de
+    CA_SV_CSn_TRQ_*. Salida positiva = borde arriba: los dos levantan el
+    morro, y el derecho lo lleva a la derecha (su panel empuja la cola hacia
+    la izquierda)."""
+    texto = G.airframe(R)
+    timones = _timones()
+    assert f"CA_SV_CS_COUNT {4 + len(timones)}" in texto
+    for b in timones:
+        n = int(b["servo"].split("_")[1])
+        assert f"CA_SV_CS{n}_TYPE {13 if b['lado'] == 'i' else 14}" in texto
+        assert _param(texto, f"CA_SV_CS{n}_TRQ_P") == 0.5
+        assert _param(texto, f"CA_SV_CS{n}_TRQ_Y") == (0.5 if b["lado"] == "d" else -0.5)
+        assert _param(texto, f"CA_SV_CS{n}_TRQ_R") == 0
+        assert f"SIM_GZ_SV_FUNC{n + 1} {201 + n}" in texto
+
+
+def test_el_plugin_da_a_cada_timon_lo_que_px4_le_pide(modelo):
+    """Física contra convenio: con el servo positivo (borde arriba), el
+    momento del plugin, con las derivadas de AeroSandbox, tiene el signo del
+    par que PX4 le asigna. El plugin multiplica cada derivada por el ángulo
+    por su dirección."""
+    _timones()
+    sdf = ET.fromstring(modelo.sdf())
+    texto = G.airframe(R)
+    por_servo = {cs.find("name").text: cs for cs in sdf.iter("control_surface")}
+    for b in _timones():
+        cs = por_servo[b["servo"]]
+        n = int(b["servo"].split("_")[1])
+        signo = float(cs.find("direction").text)        # servo +1°
+        assert float(cs.find("Cem_ctrl").text) * signo > 0, b["servo"]
+        guinada = float(cs.find("Cen_ctrl").text) * signo
+        assert (guinada > 0) == (_param(texto, f"CA_SV_CS{n}_TRQ_Y") > 0), b["servo"]
+
+
+def test_cada_timon_llega_a_lo_que_deja_su_pieza(modelo):
+    """Como los elevones (F13.10 (mandos)): el límite de Gazebo es lo que el
+    timón gira antes de tocar el panel, medido en el kit, sin pasar de 45°."""
+    from mech_toolkit import avion
+    libre = avion.recorrido_timon(R["diseno"])
+    assert libre >= 25
+    for b in _timones():
+        assert b["limite"] == pytest.approx(math.radians(min(libre, 45.0)))
 
 
 def test_bajar_el_elevon_izquierdo_alabea_a_la_derecha(modelo):
@@ -188,7 +265,10 @@ def test_la_aerodinamica_equilibra_a_la_alfa_del_crucero():
     # La recta de Cm del plugin cruza el cero donde el dimensionado vuela.
     a = math.radians(R["crucero"]["alfa_grados"])
     assert AERO["Cem0"] + AERO["Cema"] * a == pytest.approx(0, abs=0.006)
-    assert AERO["CL0"] + AERO["CLa"] * a == pytest.approx(R["crucero"]["CL"], rel=0.04)
+    # El CL, el que aplica el plugin y no el de su recta: con cola (2026-12-01)
+    # la sigmoide de la pérdida le quita un 5 % en crucero, y la recta va
+    # subida a propósito para que lo que sostiene sea lo del dimensionado.
+    assert _cl_del_plugin(a, AERO) == pytest.approx(R["crucero"]["CL"], rel=0.04)
 
 
 def _param(texto, nombre):
@@ -291,7 +371,7 @@ def test_el_plugin_sustenta_como_el_dimensionado():
 
 def test_el_airframe_mezcla_los_cuatro_elevones():
     texto = G.airframe(R)
-    assert "CA_SV_CS_COUNT 4" in texto
+    assert f"CA_SV_CS_COUNT {6 if 'cola' in R['diseno'] else 4}" in texto
     for n, (tipo, alabeo) in enumerate(((5, "-0.5"), (6, "0.5"), (5, "-0.5"), (6, "0.5"))):
         assert f"CA_SV_CS{n}_TYPE {tipo}" in texto
         assert f"CA_SV_CS{n}_TRQ_R {alabeo}" in texto
@@ -327,7 +407,67 @@ def test_el_urdf_tiene_un_eslabon_por_lo_que_se_mueve(modelo):
     urdf = ET.fromstring(modelo.urdf("file:///sim/modelos/intelliprint_vtol/meshes"))
     eslabones = {e.get("name") for e in urdf.iter("link")}
     articulaciones = {a.get("name"): a.get("type") for a in urdf.iter("joint")}
-    assert len(eslabones) == 1 + 5 + 4
-    assert sorted(t for t in articulaciones.values()) == ["continuous"] * 5 + ["revolute"] * 4
+    mandos = 4 + (2 if "cola" in R["diseno"] else 0)
+    assert len(eslabones) == 1 + 5 + mandos
+    assert sorted(t for t in articulaciones.values()) == ["continuous"] * 5 + ["revolute"] * mandos
     masas = [float(m.get("value")) for m in urdf.iter("mass")]
     assert sum(masas) == pytest.approx(R["masa_kg"]["total"], abs=1e-3)
+
+
+def test_en_vuelo_vertical_pone_el_morro_al_viento():
+    """F13.19 (viento): colgado de los rotores, el ala de casi 2 m es una vela;
+    con el morro al viento, el que menos superficie le da de lado. Es la
+    veleta de PX4 (WV_EN), que la estándar trae apagada."""
+    assert _param(G.airframe(R), "WV_EN") == 1
+
+
+def test_el_pitot_de_gazebo_va_en_la_punta_del_tubo_y_px4_lo_lee(modelo):
+    """F13.18 (pitot). El pitot simulado de PX4 gira la velocidad de verdad con
+    la actitud ESTIMADA (SensorAirspeedSim.cpp, v1.17): en la primera misión
+    de la versión 15 (2026-12-01) el rumbo estimado saltó 43° en una esquina
+    y leyó 14,4 m/s con el avión a 19, por debajo de la pérdida. Un pitot de
+    verdad no depende del estimador: el de Gazebo (`air_speed`) mide en su
+    eslabón, pegado al cuerpo en la punta del tubo, y PX4 lo lee por su
+    puente (SIM_GZ_EN_ASPD)."""
+    from mech_toolkit import avion
+    sdf = ET.fromstring(modelo.sdf())
+    links = [e for e in sdf.iter("link") if e.get("name") == "airspeed_link"]
+    assert len(links) == 1
+    assert links[0].find("sensor").get("type") == "air_speed"
+    pose = [float(v) for v in links[0].find("pose").text.split()[:3]]
+    assert pose == pytest.approx(G.a_flu(avion.extremos_pitot(R["diseno"])[0], CG), abs=1e-4)
+    union = [j for j in sdf.iter("joint") if j.findtext("child") == "airspeed_link"]
+    assert union and union[0].get("type") == "fixed" and union[0].findtext("parent") == "base_link"
+    texto = G.airframe(R)
+    assert _param(texto, "SIM_GZ_EN_ASPD") == 1
+    assert _param(texto, "SENS_EN_ARSPDSIM") == 0
+
+
+def test_con_viento_vuela_sin_pitot_y_px4_lo_deja_armar():
+    """En el mundo `windy` PX4 vuela sin pitot (ni el de Gazebo ni el suyo ven
+    el viento). Sin pitot, PX4 1.17 no arma («Preflight Fail: Airspeed
+    invalid»): se le dice que el avión no tiene ninguno, SYS_HAS_NUM_ASPD 0.
+    El interruptor de versiones anteriores, CBRK_AIRSPD_CHK, en la 1.17 ya no
+    existe (`Parameter CBRK_AIRSPD_CHK not found`, 2026-12-01): con él el
+    vuelo con viento no llegó a armar en 3 minutos."""
+    texto = G.airframe(R)
+    bloque = texto.split('if [ "$PX4_GZ_WORLD" = "windy" ]; then', 1)[1].split("\nfi", 1)[0]
+    lineas = [l.strip() for l in bloque.splitlines()]
+    assert "param set-default SYS_HAS_NUM_ASPD 0" in lineas
+    assert "param set-default SIM_GZ_EN_ASPD 0" in lineas
+    assert not any("CBRK_AIRSPD_CHK" in l for l in lineas)
+
+
+def test_sin_pitot_los_rotores_aguantan_hasta_la_perdida():
+    """Sin pitot, PX4 1.17 hace la transición por tiempo: los rotores a tope
+    hasta la mitad de VT_TRANS_MIN_TM y apagados al llegar a él
+    (`standard.cpp`: `2·(1 − t/VT_TRANS_MIN_TM)`). Con los 2 s de serie los
+    apagó a los 2 s, con el avión a unos 7 m/s de aire, y cayó de 29,5 a 4,4 m
+    hasta el quad-chute (vuelo con viento, 2026-12-01). El oráculo es el vuelo
+    sin viento de ese día: a 14 m/s, la pérdida, llegó a los 5,1 s de empezar
+    la transición; hasta ahí los rotores tienen que ir a tope."""
+    texto = G.airframe(R)
+    bloque = texto.split('if [ "$PX4_GZ_WORLD" = "windy" ]; then', 1)[1].split("\nfi", 1)[0]
+    t = _param("\n".join(l.strip() for l in bloque.splitlines()), "VT_TRANS_MIN_TM")
+    assert t / 2 >= 5.0
+    assert t <= _param(texto, "VT_TRANS_TIMEOUT")

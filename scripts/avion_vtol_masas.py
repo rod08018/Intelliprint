@@ -34,7 +34,11 @@ from orchestrator.estudio import laminado, malla, masa_impresa  # noqa: E402
 
 PETG_G_CM3 = 1.27          # Prusament PETG, su hoja técnica (ISO 1183)
 LWPLA_G_CM3 = 0.6          # espumado: supuesto del asistente
-ALAS = ("raiz", "ala", "elevon")
+# La cola en V (F13.16 (cola), 2026-12-01) es superficie de vuelo, como el ala:
+# de LW-PLA, que pesa la mitad y va a 0,6 m del centro de gravedad (criterio
+# del asistente; él dijo «solo alas de lwpla y el cuerpo central petg»). Su
+# tapa, de PETG como las del ala.
+ALAS = ("raiz", "ala", "elevon", "cola", "timon")
 
 
 def material(id_: str) -> tuple[str, float]:

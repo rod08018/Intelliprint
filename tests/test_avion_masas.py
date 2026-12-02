@@ -57,10 +57,10 @@ def test_las_alas_son_de_lw_pla_y_el_resto_de_petg():
     """Él, el 2026-11-16: «las alas son de lw pla el resto de petg», ambos
     Prusament. El PETG de Prusament pesa 1,27 g/cm³ (su hoja técnica, ISO
     1183). El cuerpo central es el resto: no es ala."""
-    for id_ in ("raiz-d-1", "ala-i-6", "elevon-d-4"):
+    for id_ in ("raiz-d-1", "ala-i-6", "elevon-d-4", "cola-d-1", "cola-i-2", "timon-d"):
         assert masas.material(id_)[0] == "LW-PLA", id_
     for id_ in ("centro-3", "panza", "tapa-servo-d-interior", "gondola-d-delante", "pilon-i",
-                "pata-d", "deriva-i"):
+                "pata-d", "deriva-i", "tapa-servo-i-cola"):
         assert masas.material(id_) == ("PETG", 1.27), id_
 
 

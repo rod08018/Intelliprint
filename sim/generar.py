@@ -60,6 +60,7 @@ def limite_elevon(r):
     con el Stallion el 2026-11-18, F13.10 (mandos))."""
     libre = r["diseno"].get("mandos", {}).get("recorrido")
     return LIMITE_ELEVON if libre is None else math.radians(min(libre, 45.0))
+_KIT = Path(__file__).resolve().parent.parent / "mcp" / "mech-toolkit"
 TRAMO_MM = 160                # los tramos del ala en el kit (mech_toolkit/avion.py)
 LARGO_VIGAS = 0.9             # m, las vigas compradas
 DISCO_SOBRE_MOTOR = 30        # mm, del centro del motor al plano de la hélice
@@ -244,8 +245,40 @@ class Modelo:
                 eje = -eje
             bisagras.append({"servo": f"servo_{k}", "cual": cual, "lado": lado,
                              "mando": f"{cual}-{lado}", "desde": desde, "hasta": hasta,
-                             "eje": list(eje), "piezas": [f"elevon-{lado}-{j}" for j in g]})
+                             "eje": list(eje), "piezas": [f"elevon-{lado}-{j}" for j in g],
+                             "limite": limite_elevon(self.r)})
+        if "cola" in self.r["diseno"]:
+            bisagras += self._timones(len(bisagras))
         return bisagras
+
+    def _timones(self, primero):
+        """Los dos timones de la cola en V invertida (F13.16 (cola)): cada uno
+        en el panel de abajo de su lado, de la junta al pie, con la bisagra a
+        la cuerda del timón. Las cotas, las del kit (`avion._cola_marco`)."""
+        if str(_KIT) not in sys.path:
+            sys.path.insert(0, str(_KIT))
+        from mech_toolkit import avion
+        d = self.r["diseno"]
+        c = d["cola"]
+        o, ey, _ = avion._cola_marco(d, 1)
+        x = c["x"] + c["timon"] * c["cuerda"]
+        tramo = (2 * avion.HOLGURA_BISAGRA, avion.cola_punta_del_pie(d) - 1.0)
+        limite = math.radians(min(avion.recorrido_timon(d), 45.0))
+        timones = []
+        for k, lado in enumerate(("i", "d")):
+            s = 1 if lado == "d" else -1
+            desde, hasta = (self._flu([x, s * (o[1] + ey[1] * t), o[2] + ey[2] * t])
+                            for t in tramo)
+            eje = np.subtract(hasta, desde)
+            eje = eje / np.linalg.norm(eje)
+            # Positivo = borde de salida hacia el lado de arriba del panel,
+            # como en los elevones: el borde, detrás (−X), sube al girar.
+            if np.cross(eje, [-1.0, 0.0, 0.0])[2] < 0:
+                eje = -eje
+            timones.append({"servo": f"servo_{primero + k}", "cual": "cola", "lado": lado,
+                            "mando": f"cola-{lado}", "desde": desde, "hasta": hasta,
+                            "eje": list(eje), "piezas": [f"timon-{lado}"], "limite": limite})
+        return timones
 
     def _patas(self):
         """El punto más bajo de cada pata y cada deriva: el tren de aterrizaje.
@@ -301,7 +334,7 @@ class Modelo:
             f'<visual name="cuerpo"><geometry><mesh><uri>model://{NOMBRE}/meshes/cuerpo.stl</uri>'
             "</mesh></geometry><material><ambient>0.85 0.85 0.8 1</ambient>"
             "<diffuse>0.85 0.85 0.8 1</diffuse></material></visual>",
-            sensores, "</link>"]
+            sensores, "</link>", self._pitot_xml()]
         for ro in self.rotores:
             giro = "0 1.5707963 0" if ro["eje"][0] else "0 0 0"
             partes.append(
@@ -325,8 +358,8 @@ class Modelo:
                 "</material></visual></link>"
                 f'<joint name="{b["servo"]}" type="revolute"><pose>{f(medio)} 0 0 0</pose>'
                 f'<parent>base_link</parent><child>elevon_{b["mando"]}</child>'
-                f'<axis><xyz>{f(b["eje"])}</xyz><limit><lower>{-limite_elevon(self.r)}</lower>'
-                f"<upper>{limite_elevon(self.r)}</upper></limit><dynamics><damping>1.0</damping>"
+                f'<axis><xyz>{f(b["eje"])}</xyz><limit><lower>{-b["limite"]}</lower>'
+                f"<upper>{b['limite']}</upper></limit><dynamics><damping>1.0</damping>"
                 "</dynamics></axis><physics><ode><implicit_spring_damper>1"
                 "</implicit_spring_damper></ode></physics></joint>"
                 '<plugin filename="gz-sim-joint-position-controller-system" '
@@ -352,6 +385,29 @@ class Modelo:
                 "<motorType>velocity</motorType></plugin>")
         partes.append("</model></sdf>\n")
         return "\n".join(partes)
+
+    def _pitot_xml(self):
+        """El pitot en la punta de su tubo (F13.18 (pitot)): el sensor
+        `air_speed` de Gazebo, en un eslabón pegado al cuerpo. El pitot que
+        simula PX4 gira la velocidad de verdad con la actitud ESTIMADA
+        (SensorAirspeedSim.cpp, v1.17): en la versión 15 el rumbo estimado
+        saltó 43° en una esquina y leyó 14,4 m/s con el avión a 19
+        (2026-12-01). El de Gazebo mide en su eslabón, como uno de verdad. No
+        ve el viento (`relativeVel`): con viento, PX4 vuela sin pitot."""
+        if "pitot" not in self.r["diseno"]:
+            return ""
+        if str(_KIT) not in sys.path:
+            sys.path.insert(0, str(_KIT))
+        from mech_toolkit import avion
+        f = lambda v: " ".join(f"{a:.5f}" for a in v)  # noqa: E731
+        punta = self._flu(avion.extremos_pitot(self.r["diseno"])[0])
+        return ('<link name="airspeed_link">'
+                f"<pose>{f(punta)} 0 0 0</pose><inertial>"
+                f"{self._inercia_xml(MASA_ELEVON, np.eye(3) * 1e-6)}</inertial>"
+                '<sensor name="air_speed" type="air_speed"><gz_frame_id>airspeed_link</gz_frame_id>'
+                "<update_rate>20</update_rate><always_on>1</always_on></sensor></link>"
+                '<joint name="airspeed_joint" type="fixed"><parent>base_link</parent>'
+                "<child>airspeed_link</child></joint>")
 
     def _aerodinamica(self):
         """AdvancedLiftDrag con las derivadas de AeroSandbox, en el CG.
@@ -409,8 +465,8 @@ class Modelo:
                 f'<mesh filename="{mallas}/{b["servo"]}.stl"/></geometry></visual></link>'
                 f'<joint name="{b["servo"]}" type="revolute"><parent link="base_link"/>'
                 f'<child link="elevon_{b["mando"]}"/><origin xyz="{f(medio)}" rpy="0 0 0"/>'
-                f'<axis xyz="{f(b["eje"])}"/><limit lower="{-limite_elevon(self.r)}" '
-                f'upper="{limite_elevon(self.r)}" effort="1" velocity="10"/></joint>')
+                f'<axis xyz="{f(b["eje"])}"/><limit lower="{-b["limite"]}" '
+                f'upper="{b["limite"]}" effort="1" velocity="10"/></joint>')
         partes.append("</robot>\n")
         return "\n".join(partes)
 
@@ -446,7 +502,9 @@ def airframe(r):
         f"PX4_SIM_MODEL=${{PX4_SIM_MODEL:={NOMBRE}}}",
         "",
         "param set-default SIM_GZ_EN 1",
-        "param set-default SENS_EN_ARSPDSIM 1",
+        # El pitot, el de Gazebo (`Modelo._pitot_xml`) y no el que simula PX4.
+        f"param set-default SIM_GZ_EN_ASPD {1 if 'pitot' in r['diseno'] else 0}",
+        f"param set-default SENS_EN_ARSPDSIM {0 if 'pitot' in r['diseno'] else 1}",
         # La declinación del mundo de PX4 (default.sdf: campo fijo, en ENU,
         # 6e-6 2.3e-5 -4.2e-5 T), no la de Zúrich que PX4 busca por la
         # posición (unos 3°). Con la de Zúrich el rumbo iba 11° torcido y en
@@ -477,9 +535,20 @@ def airframe(r):
                    f"param set-default SIM_GZ_EC_MAX{n + 1} {ro['w_max']:.0f}"]
     lineas += ["", f"param set-default CA_SV_CS_COUNT {len(m.bisagras)}"]
     for n, b in enumerate(m.bisagras):
+        izq = b["lado"] == "i"
+        if b["cual"] == "cola":
+            # «A-tail» izquierda (13) y derecha (14) de PX4 v1.17: la V
+            # invertida. Borde arriba: los dos levantan el morro, y el
+            # derecho lo lleva a la derecha (empuja la cola a la izquierda).
+            # El alabeo, a los elevones.
+            lineas += [f"param set-default CA_SV_CS{n}_TYPE {13 if izq else 14}",
+                       f"param set-default CA_SV_CS{n}_TRQ_R 0",
+                       f"param set-default CA_SV_CS{n}_TRQ_P 0.5",
+                       f"param set-default CA_SV_CS{n}_TRQ_Y {'-0.5' if izq else '0.5'}",
+                       f"param set-default SIM_GZ_SV_FUNC{n + 1} {201 + n}"]
+            continue
         # Elevón izquierdo (5) y derecho (6). Salida positiva = borde arriba:
         # morro arriba los dos; alabear a la derecha baja el borde izquierdo.
-        izq = b["lado"] == "i"
         lineas += [f"param set-default CA_SV_CS{n}_TYPE {5 if izq else 6}",
                    f"param set-default CA_SV_CS{n}_TRQ_R {'-0.5' if izq else '0.5'}",
                    f"param set-default CA_SV_CS{n}_TRQ_P 0.5",
@@ -520,6 +589,9 @@ def airframe(r):
         "param set-default FW_THR_MAX 1.0",
         "param set-default FW_THR_MIN 0.05",
         f"param set-default MPC_THR_HOVER {hover:.2f}",
+        # La veleta (F13.19 (viento)): colgado de los rotores, el morro al
+        # viento; de lado, el ala de casi 2 m es una vela.
+        "param set-default WV_EN 1",
         "",
         "# Lo demás, del standard_vtol de PX4 tal cual: sin ajustar a este avión.",
         "param set-default NPFG_PERIOD 12",
@@ -541,6 +613,29 @@ def airframe(r):
         "param set-default MPC_XY_VEL_D_ACC 0.1",
         "param set-default NAV_ACC_RAD 5",
         "param set-default NAV_DLL_ACT 2",
+        "",
+        # Con viento (él, el 2026-12-01: «mas si hay viento donde voy a hacer
+        # pruebas»), en el mundo `windy` de PX4: 5,4 m/s, unos 19 km/h. El
+        # plugin de aerodinámica de Gazebo 8 resta el viento, pero los dos
+        # pitots simulados no (el de PX4 usa la velocidad sobre el suelo y el
+        # de Gazebo, `relativeVel`, también): leído en su código el
+        # 2026-12-01. Así que ahí PX4 vuela sin pitot, como si se le rompiera:
+        # la velocidad del aire es la del suelo menos el viento que estima
+        # por el derrape. Sin pitot, PX4 no arma (`Airspeed invalid`) si no
+        # se le dice que no lleva ninguno: en la 1.17 es SYS_HAS_NUM_ASPD 0
+        # (el CBRK_AIRSPD_CHK de antes ya no existe; 2026-12-01).
+        'if [ "$PX4_GZ_WORLD" = "windy" ]; then',
+        "    param set-default ASPD_PRIMARY 0",
+        "    param set-default SIM_GZ_EN_ASPD 0",
+        "    param set-default SYS_HAS_NUM_ASPD 0",
+        # Sin pitot la transición va por tiempo: rotores a tope hasta la
+        # mitad de este y apagados al llegar. Con los 2 s de serie se
+        # apagaron a 7 m/s de aire y cayó 25 m; sin viento llega a la pérdida
+        # a los 5,1 s (vuelo del 2026-12-01).
+        "    param set-default VT_TRANS_MIN_TM 10",
+        "    param set-default EKF2_ARSP_THR 0",
+        "    param set-default EKF2_FUSE_BETA 1",
+        "fi",
         "",
     ]
     return "\n".join(lineas)

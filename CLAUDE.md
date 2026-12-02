@@ -823,6 +823,34 @@ imprimir; lo que dejó abierto está abajo.
   4. imprimir el resto, montarlo y equilibrarlo;
   5. un primer vuelo bajo, solo como multirrotor;
   6. la transición y, al final, la misión completa con el GPS.
+- **Decidido por él el 2026-12-01: cola en V invertida** («hagámoslo por
+  estabilidad… más si hay viento donde voy a hacer pruebas, todo lo que
+  sirva para mejorar lo quiero incorporado») **e insertos de latón** («inclúyelos
+  donde tenga sentido y haz una muesca para que sea fácil meterle los
+  insertos»). **Hecho A MANO por el asistente, sin modelo** (F13.16 (cola) a
+  F13.19 (viento)): una Λ de LW-PLA entre las vigas con un timón por lado
+  (servos 4 y 5, mezcla A-tail de PX4); las derivas de atrás pasan a patas;
+  diez insertos de Ø4,0 × 6,5 con muesca de Ø5 (pilones, góndolas y panza; en
+  el ala no); y el agujero del pitot, de Ø5,3, por el morro. **37 piezas**;
+  caben y ninguna pide soportes. Versiones 14 y 15 del avión (la 15, la 14
+  pesada: 2,23 kg lo impreso, y la batería 70 mm más atrás). Según
+  AeroSandbox: 5,94 kg, 0,94 h y 64 km (eran 5,66 kg, 1,03 h y 71 km),
+  1,74 veces el peso en empuje, pérdida a 14,7 m/s y Cn_beta de 0,058 a
+  0,159. **Criterios del asistente:** la V a 40°, volumen de cola 0,35, 10 %
+  de margen, −2° en la punta, el inserto y el tubo del pitot sin medir.
+  **Una medida del banco cambiada que hay que contarle:** «sin soportes»
+  prueba también la pieza apoyada en una cara plana inclinada de 300 mm² o
+  más (los paneles de la cola se imprimen de pie sobre su junta); solo puede
+  quitar un «no cumple» falso. Al medir los insertos salió que el bloque de
+  la pata rellenaba el agujero del pasador de cada góndola desde la versión
+  12. En Gazebo, con PX4: sin viento 5 de 5 con el pitot de Gazebo (el de
+  PX4 leía 14,4 m/s con el avión a 19 tras un salto de 43° del rumbo
+  estimado); con el viento constante de `windy` (5,4 m/s) 3 de 3, sin
+  pitot. **Con viento de lado no puede girar en vuelo vertical**: hay que
+  despegar de cara al viento. Sin pitot, PX4 apagaba los rotores a los 2 s
+  de transición (`VT_TRANS_MIN_TM` 10). **Sin hacer:** ráfagas; el cable del
+  servo de la cola no tiene paso por la viga; el rumbo magnético estimado
+  salta en SITL sin explicar; las compras nuevas son enlaces de búsqueda.
 
 **2026-11-11 (noche): Fase 10, brazos con transmisión (ADR-021).** Decidido
 por él: **el brazo antes que el avión**; empezar por uno pequeño con servos;

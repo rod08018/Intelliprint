@@ -46,9 +46,11 @@ MENOS = copy.deepcopy(HOY)
 MENOS["punta_unida"] = True
 
 
-def test_salen_29_piezas():
+def test_salen_29_piezas_y_las_8_de_la_cola():
+    """Con la cola en V (F13.16 (cola), 2026-12-01), cada lado suma sus dos
+    paneles, el timón y la tapa de su servo: 29 + 2 × 4 = 37."""
     ids = [p[0] for p in avion.piezas(MENOS)]
-    assert len(ids) == len(set(ids)) == 29
+    assert len(ids) == len(set(ids)) == 29 + (8 if "cola" in MENOS else 0)
     for lado in "di":
         assert [i for i in ids if i.startswith(f"ala-{lado}")] == [f"ala-{lado}-{k}"
                                                                     for k in (1, 2, 3)]

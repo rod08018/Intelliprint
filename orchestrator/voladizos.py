@@ -18,8 +18,11 @@ Aquí se mira la malla de la pieza apoyada en cada una de sus seis caras:
 - vale si no pasa de medio puente: un puente de 10 mm apoyado en sus dos
   lados, un alero de 5.
 
-No sabe de refrigeración ni de materiales, no mira si la pieza se despega de
-la cama y solo prueba las seis posturas derechas.
+Prueba las seis posturas derechas y, después, la pieza apoyada en cada una
+de sus caras planas grandes que no van por los ejes (desde el 2026-12-01: la
+cola en V del avión se imprime de pie sobre su junta, inclinada 40°, y en las
+seis derechas pedía soportes). No sabe de refrigeración ni de materiales ni
+mira si la pieza se despega de la cama.
 """
 
 from __future__ import annotations
@@ -34,6 +37,10 @@ POSTURAS: dict[str, tuple[float, float, float]] = {
 }
 """La cara de la pieza que va a la cama, y hacia dónde cae entonces lo que no
 se sostiene. «-z» es como se dibuja. Los nombres, los de `slicing.POSTURAS`."""
+
+CARA_MIN_MM2 = 300.0
+"""Una cara plana más pequeña no sirve para apoyar la pieza en la cama: la de
+un cilindro de Ø20 (criterio del asistente, 2026-12-01)."""
 
 CAPA_MM = 0.2
 """La altura de capa si el perfil no la dice. Lo que queda a menos de una
@@ -110,7 +117,7 @@ def voladizos(stl: Path, postura: str, angulo_max_deg: float, puente_max_mm: flo
     sin soportes; vacío si se puede."""
     import numpy as np
 
-    g = np.array(POSTURAS[postura], dtype=float)
+    g = np.array(direccion(postura), dtype=float)
     v, idx = _malla(stl)
     p = v[idx]                                            # (n, 3, 3)
     normal = np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0])
@@ -199,12 +206,64 @@ def voladizos(stl: Path, postura: str, angulo_max_deg: float, puente_max_mm: flo
     return sorted(zonas, key=lambda z: -z.area_mm2)
 
 
+def direccion(postura: str) -> tuple[float, float, float]:
+    """Hacia dónde cae lo que no se sostiene en `postura`: una de POSTURAS o
+    una cara inclinada, «cara (a, b, c)» con su normal hacia la cama."""
+    if postura in POSTURAS:
+        return POSTURAS[postura]
+    if postura.startswith("cara (") and postura.endswith(")"):
+        a, b, c = (float(t) for t in postura[6:-1].split(","))
+        n = math.sqrt(a * a + b * b + c * c)
+        return (a / n, b / n, c / n)
+    raise ValueError(f"postura desconocida: {postura!r}")
+
+
+def caras_de_apoyo(stl: Path) -> list[str]:
+    """Las caras planas de la pieza de CARA_MIN_MM2 o más, que no van por los
+    ejes y sobre las que se puede apoyar (nada de la pieza queda más allá de
+    su plano), de la más grande a la más pequeña; como posturas «cara (…)»."""
+    import numpy as np
+    v, idx = _malla(stl)
+    p = v[idx]
+    normal = np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0])
+    doble = np.linalg.norm(normal, axis=1)
+    ok = doble > 1e-9
+    p, normal, area = p[ok], normal[ok] / doble[ok][:, None], doble[ok] / 2
+    clave = np.round(normal, 3)
+    plano = np.round((p[:, 0] * normal).sum(1), 1)
+    grupos: dict = {}
+    for k, (n, d, a) in enumerate(zip(map(tuple, clave), plano, area)):
+        grupos.setdefault((n, float(d)), [0.0, []])
+        grupos[(n, float(d))][0] += float(a)
+        grupos[(n, float(d))][1].append(k)
+    salida = []
+    for (n, d), (total, suyos) in sorted(grupos.items(), key=lambda g: -g[1][0]):
+        if total < CARA_MIN_MM2 or max(abs(c) for c in n) > 0.999:
+            continue
+        nn = normal[suyos].mean(0)
+        nn = nn / np.linalg.norm(nn)
+        if (v @ nn).max() > float((p[suyos[0], 0] * nn).sum()) + 0.05:
+            continue                                   # algo de la pieza asoma más allá
+        nombre = f"cara ({nn[0]:.4f}, {nn[1]:.4f}, {nn[2]:.4f})"
+        if nombre not in salida:
+            salida.append(nombre)
+    return salida
+
+
 def como_imprimir(stl: Path, angulo_max_deg: float, puente_max_mm: float,
                   capa_mm: float = CAPA_MM) -> tuple[str | None, dict[str, list[Zona]]]:
     """(la primera postura en la que nada vuela, o None; las zonas de cada
-    postura). Como se dibuja va primero."""
+    postura). Como se dibuja va primero; después, las otras cinco derechas y,
+    si ninguna vale, sus caras planas inclinadas (`caras_de_apoyo`)."""
     zonas = {q: voladizos(stl, q, angulo_max_deg, puente_max_mm, capa_mm) for q in POSTURAS}
-    return next((q for q in POSTURAS if not zonas[q]), None), zonas
+    postura = next((q for q in POSTURAS if not zonas[q]), None)
+    if postura is not None:
+        return postura, zonas
+    for q in caras_de_apoyo(stl):
+        zonas[q] = voladizos(stl, q, angulo_max_deg, puente_max_mm, capa_mm)
+        if not zonas[q]:
+            return q, zonas
+    return None, zonas
 
 
 def zona_en_palabras(z: Zona) -> str:

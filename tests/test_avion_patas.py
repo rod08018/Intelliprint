@@ -66,9 +66,15 @@ def _pata():
     return pata.get("cuerda", list(avion.PATA_CUERDA)), _tc(pata.get("perfil", "naca0008"))
 
 
+def _alto_pata():
+    """Con cola en V (F13.16 (cola), 2026-12-01) la pata dice su alto; sin
+    ella era el de la deriva."""
+    return D["pata"]["alto"] if "alto" in D["pata"] else D["deriva"]["alto"]
+
+
 def test_la_pata_delantera_aguanta_un_aterrizaje_a_2_g():
     (c0, c1), tc = _pata()
-    largo = D["deriva"]["alto"] - D["rotores"]["viga"] / 2
+    largo = _alto_pata() - D["rotores"]["viga"] / 2
     # Cuánto carga cada pata: la de delante va centrada en el motor de
     # delante, la deriva en el de atrás, y el CG entre los dos.
     xd, xt = D["rotores"]["x"]
@@ -126,7 +132,7 @@ def test_la_pata_construida_tiene_la_cuerda_y_el_grueso_de_su_perfil(gondola):
     """A media pata, lo construido mide lo que dice el diseño: la cuerda,
     interpolada entre la raíz y la punta, y el grueso, el de su NACA."""
     (c0, c1), tc = _pata()
-    zv, dv, alto = avion._z_viga(D), D["rotores"]["viga"], D["deriva"]["alto"]
+    zv, dv, alto = avion._z_viga(D), D["rotores"]["viga"], _alto_pata()
     arriba, abajo = zv - dv / 2, zv - alto
     z = (arriba + abajo) / 2
     cuerda = c0 + (c1 - c0) * (arriba - z) / (arriba - abajo)

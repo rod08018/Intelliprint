@@ -280,3 +280,37 @@ def test_el_ingeniero_sabe_que_un_alero_aguanta_la_mitad_que_un_puente():
     ingeniero = Path("config/agents/ingeniero.md").read_text(encoding="utf-8")
     orientacion = next(l for l in ingeniero.splitlines() if l.startswith("3. "))
     assert "`bridge_max_mm` / 2" in orientacion and "alero" in orientacion
+
+
+# Un cilindro de Ø30 y 80 de largo con el eje inclinado 40° sobre la
+# horizontal y las dos bases perpendiculares a él: de pie sobre una base es
+# un cilindro derecho, que se imprime sin nada; en las seis posturas derechas
+# su costado queda a 40° de la horizontal (50° desde la vertical) y vuela más
+# de medio puente. Es la cola en V del avión (F13.16 (cola)): cada panel se
+# imprime de pie sobre su junta, que va inclinada 40° (2026-12-01).
+CILINDRO_INCLINADO = """
+def construir(kit):
+    return kit.cilindro(30, 80, eje=(0, 0.766044, -0.642788))
+"""
+
+
+def test_tambien_se_prueba_apoyada_en_una_cara_plana_inclinada(tmp_path):
+    from orchestrator.voladizos import POSTURAS, como_imprimir, voladizos
+    stl = _stl(CILINDRO_INCLINADO, tmp_path)
+    assert all(voladizos(stl, p, ANGULO, PUENTE) for p in POSTURAS), "ya valía derecho"
+    postura, _ = como_imprimir(stl, ANGULO, PUENTE)
+    assert postura is not None and postura.startswith("cara"), postura
+    # Sobre una de sus dos bases: la normal de apoyo va por el eje.
+    from orchestrator.voladizos import direccion
+    g = direccion(postura)
+    assert abs(abs(g[1] * 0.766044 - g[2] * 0.642788) - 1) < 0.01, g
+
+
+def test_una_cara_plana_pequena_no_sirve_de_apoyo(tmp_path):
+    """Una cara de menos de CARA_MIN_MM2 no aguanta la pieza: las bases de
+    un cilindro de Ø18 (254 mm²) no cuentan; las de uno de Ø30 (707), sí."""
+    from orchestrator.voladizos import CARA_MIN_MM2, caras_de_apoyo
+    assert math.pi * 9 ** 2 < CARA_MIN_MM2 < math.pi * 15 ** 2
+    fino = _stl(CILINDRO_INCLINADO.replace("cilindro(30, 80", "cilindro(18, 80"), tmp_path / "a")
+    assert caras_de_apoyo(fino) == []
+    assert len(caras_de_apoyo(_stl(CILINDRO_INCLINADO, tmp_path / "b"))) == 2

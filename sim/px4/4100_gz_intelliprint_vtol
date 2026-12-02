@@ -15,7 +15,8 @@ PX4_GZ_WORLD=${PX4_GZ_WORLD:=default}
 PX4_SIM_MODEL=${PX4_SIM_MODEL:=intelliprint_vtol}
 
 param set-default SIM_GZ_EN 1
-param set-default SENS_EN_ARSPDSIM 1
+param set-default SIM_GZ_EN_ASPD 1
+param set-default SENS_EN_ARSPDSIM 0
 param set-default EKF2_DECL_TYPE 0
 param set-default EKF2_MAG_DECL 14.6
 param set-default FD_ACT_EN 0
@@ -26,31 +27,31 @@ param set-default COM_PREARM_MODE 2
 param set-default COM_RC_IN_MODE 1
 
 param set-default CA_ROTOR_COUNT 5
-param set-default CA_ROTOR0_PX 0.4276
+param set-default CA_ROTOR0_PX 0.3566
 param set-default CA_ROTOR0_PY 0.3650
 param set-default CA_ROTOR0_KM 0.05
 param set-default SIM_GZ_EC_FUNC1 101
 param set-default SIM_GZ_EC_MIN1 0
 param set-default SIM_GZ_EC_MAX1 628
-param set-default CA_ROTOR1_PX -0.4276
+param set-default CA_ROTOR1_PX -0.3566
 param set-default CA_ROTOR1_PY -0.3650
 param set-default CA_ROTOR1_KM 0.05
 param set-default SIM_GZ_EC_FUNC2 102
 param set-default SIM_GZ_EC_MIN2 0
 param set-default SIM_GZ_EC_MAX2 628
-param set-default CA_ROTOR2_PX 0.4276
+param set-default CA_ROTOR2_PX 0.3566
 param set-default CA_ROTOR2_PY -0.3650
 param set-default CA_ROTOR2_KM -0.05
 param set-default SIM_GZ_EC_FUNC3 103
 param set-default SIM_GZ_EC_MIN3 0
 param set-default SIM_GZ_EC_MAX3 628
-param set-default CA_ROTOR3_PX -0.4276
+param set-default CA_ROTOR3_PX -0.3566
 param set-default CA_ROTOR3_PY 0.3650
 param set-default CA_ROTOR3_KM -0.05
 param set-default SIM_GZ_EC_FUNC4 104
 param set-default SIM_GZ_EC_MIN4 0
 param set-default SIM_GZ_EC_MAX4 628
-param set-default CA_ROTOR4_PX -0.3372
+param set-default CA_ROTOR4_PX -0.2403
 param set-default CA_ROTOR4_PY -0.0000
 param set-default CA_ROTOR4_KM 0.05
 param set-default CA_ROTOR4_AX 1
@@ -59,7 +60,7 @@ param set-default SIM_GZ_EC_FUNC5 105
 param set-default SIM_GZ_EC_MIN5 0
 param set-default SIM_GZ_EC_MAX5 1000
 
-param set-default CA_SV_CS_COUNT 4
+param set-default CA_SV_CS_COUNT 6
 param set-default CA_SV_CS0_TYPE 5
 param set-default CA_SV_CS0_TRQ_R -0.5
 param set-default CA_SV_CS0_TRQ_P 0.5
@@ -76,6 +77,16 @@ param set-default CA_SV_CS3_TYPE 6
 param set-default CA_SV_CS3_TRQ_R 0.5
 param set-default CA_SV_CS3_TRQ_P 0.5
 param set-default SIM_GZ_SV_FUNC4 204
+param set-default CA_SV_CS4_TYPE 13
+param set-default CA_SV_CS4_TRQ_R 0
+param set-default CA_SV_CS4_TRQ_P 0.5
+param set-default CA_SV_CS4_TRQ_Y -0.5
+param set-default SIM_GZ_SV_FUNC5 205
+param set-default CA_SV_CS5_TYPE 14
+param set-default CA_SV_CS5_TRQ_R 0
+param set-default CA_SV_CS5_TRQ_P 0.5
+param set-default CA_SV_CS5_TRQ_Y 0.5
+param set-default SIM_GZ_SV_FUNC6 206
 
 param set-default VT_TYPE 2
 param set-default VT_FWD_THRUST_EN 4
@@ -83,17 +94,18 @@ param set-default VT_F_TRANS_THR 1.0
 param set-default VT_F_TR_OL_TM 8
 param set-default VT_TRANS_TIMEOUT 15
 param set-default VT_ARSP_TRANS 19
-param set-default VT_ARSP_BLEND 15
-param set-default FW_PSP_OFF 8
-param set-default FW_AIRSPD_STALL 14
-param set-default FW_AIRSPD_MIN 16
+param set-default VT_ARSP_BLEND 16
+param set-default FW_PSP_OFF 6
+param set-default FW_AIRSPD_STALL 15
+param set-default FW_AIRSPD_MIN 17
 param set-default FW_R_LIM 30
 param set-default FW_AIRSPD_TRIM 19
 param set-default FW_AIRSPD_MAX 27
-param set-default FW_THR_TRIM 0.43
+param set-default FW_THR_TRIM 0.44
 param set-default FW_THR_MAX 1.0
 param set-default FW_THR_MIN 0.05
-param set-default MPC_THR_HOVER 0.74
+param set-default MPC_THR_HOVER 0.76
+param set-default WV_EN 1
 
 # Lo demás, del standard_vtol de PX4 tal cual: sin ajustar a este avión.
 param set-default NPFG_PERIOD 12
@@ -115,3 +127,12 @@ param set-default MPC_XY_VEL_I_ACC 4
 param set-default MPC_XY_VEL_D_ACC 0.1
 param set-default NAV_ACC_RAD 5
 param set-default NAV_DLL_ACT 2
+
+if [ "$PX4_GZ_WORLD" = "windy" ]; then
+    param set-default ASPD_PRIMARY 0
+    param set-default SIM_GZ_EN_ASPD 0
+    param set-default SYS_HAS_NUM_ASPD 0
+    param set-default VT_TRANS_MIN_TM 10
+    param set-default EKF2_ARSP_THR 0
+    param set-default EKF2_FUSE_BETA 1
+fi

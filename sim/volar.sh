@@ -19,6 +19,11 @@ fi
 RAIZ="$PX4_DIR/build/px4_sitl_default"
 mkdir -p "$RAIZ/rootfs"
 cd "$RAIZ/rootfs"
+# Cada vuelo, desde cero: PX4 guarda la misión, su avance y los parámetros en
+# su rootfs, y dos vuelos en el mismo contenedor se los pasaban. El vuelo con
+# viento heredó la misión del de sin viento ya acabada, empezó en «aterrizar»
+# y la dio por hecha al armar («Mission finished, landed», 2026-12-01).
+rm -f dataman parameters*.bson
 export PX4_SYS_AUTOSTART=4100
 export PX4_SIM_MODEL=gz_intelliprint_vtol
 # -d: sin la consola interactiva de PX4 (en un contenedor sin terminal se

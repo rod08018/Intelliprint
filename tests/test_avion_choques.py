@@ -63,14 +63,22 @@ def test_sin_desmontar_los_dos_largueros_de_10_se_cortan_en_el_centro():
     d, en = _distancia(tubos["larguero-10-d"]["de"], tubos["larguero-10-d"]["a"],
                        tubos["larguero-10-i"]["de"], tubos["larguero-10-i"]["a"])
     assert d == pytest.approx(0, abs=0.01)
-    assert en == pytest.approx((154.7, 0, -2.7), abs=0.1)
+    # A 0,3: con la cola en V (2026-12-01) la punta pasa de −6,5° de torsión
+    # a −2° y el larguero, que sigue al perfil, se cruza 0,17 mm más adelante.
+    assert en == pytest.approx((154.7, 0, -2.7), abs=0.3)
 
 
 def test_ningun_tubo_comprado_atraviesa_otro():
     """Cada par, separado al menos por la suma de sus radios. Solo se salta
-    el larguero dentro de su manguito, que se mide aparte."""
+    el larguero dentro de su manguito, que se mide aparte, y, con la cola en
+    V (F13.16 (cola)), los dos trozos de una viga, a tope, con el manguito
+    que los une por dentro."""
     tubos = avion.tubos(HOY)
-    dentro = {(t["id"], t["dentro_de"]) for t in tubos if t.get("dentro_de")}
+
+    def lista(v):
+        return [v] if isinstance(v, str) else list(v or [])
+    dentro = {(t["id"], o) for t in tubos for o in lista(t.get("dentro_de"))}
+    dentro |= {(t["id"], t["a_tope_de"]) for t in tubos if t.get("a_tope_de")}
     chocan = {}
     for a, b in itertools.combinations(tubos, 2):
         if (a["id"], b["id"]) in dentro or (b["id"], a["id"]) in dentro:
